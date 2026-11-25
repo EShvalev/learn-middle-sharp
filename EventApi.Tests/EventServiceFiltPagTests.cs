@@ -32,7 +32,7 @@ namespace EventApi.Tests
             var notExpectedTitle = "Сказки Чижика";
 
             // Act
-            var result = await _eventService.GetEventsAsync(titleFilter, null, null, 1, pageSize, CancellationToken.None);
+            var result = await _eventService.GetEventsAsync(titleFilter, null, null, 1, pageSize);
 
             // Assert
             Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
@@ -55,7 +55,7 @@ namespace EventApi.Tests
             var notExpectedTitle = "Петербургские мотивы";
 
             // Act
-            var result = await _eventService.GetEventsAsync(null, startSince, endTill, 1, pageSize, CancellationToken.None);
+            var result = await _eventService.GetEventsAsync(null, startSince, endTill, 1, pageSize);
 
             // Assert
             Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
@@ -78,7 +78,7 @@ namespace EventApi.Tests
             var notExpectedTitle = "Джем-сэшн";
 
             // Act
-            var result = await _eventService.GetEventsAsync(titleFilter, startSince, endTill, 1, pageSize, CancellationToken.None);
+            var result = await _eventService.GetEventsAsync(titleFilter, startSince, endTill, 1, pageSize);
 
             // Assert
             Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
@@ -95,7 +95,7 @@ namespace EventApi.Tests
             var expectedCount = 0;
 
             // Act
-            var result = await _eventService.GetEventsAsync(null, startSince, endTill, 1, pageSize, CancellationToken.None);
+            var result = await _eventService.GetEventsAsync(null, startSince, endTill, 1, pageSize);
 
             // Assert
             Assert.Equal(expectedCount, result.TotalCount);
@@ -122,7 +122,7 @@ namespace EventApi.Tests
             // Arrange
 
             // Act
-            var result = await _eventService.GetEventsAsync(title, from, to, page, pageSize, CancellationToken.None);
+            var result = await _eventService.GetEventsAsync(title, from, to, page, pageSize);
 
             // Assert
             Assert.Equal(expectedCount, result.Items.Count());
@@ -146,7 +146,7 @@ namespace EventApi.Tests
             // Arrange
 
             // Act
-            var result = await _eventService.GetEventsAsync(null, null, null, lastPage, pageSize, CancellationToken.None);
+            var result = await _eventService.GetEventsAsync(null, null, null, lastPage, pageSize);
 
             // Assert
             Assert.Equal(expectedCount, result.Items.Count());

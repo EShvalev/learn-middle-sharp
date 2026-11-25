@@ -66,7 +66,7 @@ namespace EventApi.Application.Events
 
         public async Task<EventDto> GetEventByIdAsync(Guid id, CancellationToken ct = default)
         {
-            var evnt = await _dbContext.Events.FindAsync(id, ct);
+            var evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
             if (evnt == null)
                 throw new NotFoundException($"Событие {id} не найдено.");
 
@@ -92,13 +92,13 @@ namespace EventApi.Application.Events
             return new EventDto(evnt);
         }
 
-        public async Task<EventDto> UpdateEventAsync(Guid id, CreateEventDto dto, CancellationToken ct = default)
+        public async Task<EventDto> UpdateEventAsync(Guid id, UpdateEventDto dto, CancellationToken ct = default)
         {
             Event? evnt;
 
             using (await _lockManager.AcquireEventLockAsync(id, ct))
             {
-                evnt = await _dbContext.Events.FindAsync(id, ct);
+                evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
                 if (evnt == null)
                     throw new NotFoundException($"Событие {id} не найдено.");
 
@@ -108,7 +108,6 @@ namespace EventApi.Application.Events
                     description: dto.Description,
                     startAt: dto.StartAt,
                     endAt: dto.EndAt,
-                    totalSeats: dto.TotalSeats,
                     withValidation: true
                 );
 
@@ -121,7 +120,7 @@ namespace EventApi.Application.Events
 
         public async Task DeleteAsync(Guid id, CancellationToken ct = default)
         {
-            Event? evnt = await _dbContext.Events.FindAsync(id, ct);
+            Event? evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
             if (evnt == null)
                 throw new NotFoundException($"Событие {id} не найдено.");
 

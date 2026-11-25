@@ -5,6 +5,7 @@ using EventApi.Application.Events;
 using EventApi.Application.Exceptions;
 using EventApi.DataAсcess;
 using EventApi.Models.Bookings;
+using Microsoft.EntityFrameworkCore;
 
 namespace EventApi.Tests
 {
@@ -49,10 +50,10 @@ namespace EventApi.Tests
         public async Task CreateBooking_ExistingEvent_ReturnsId()
         {
             // Arrange
-            var evnt = await _eventService.GetEventByIdAsync(_testGuid, CancellationToken.None);
+            var evnt = await _eventService.GetEventByIdAsync(_testGuid);
 
             // Act
-            var booking = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            var booking = await _bookingService.CreateBookingAsync(evnt.Id);
 
             // Assert
             Assert.True(booking.Id != _zeroGuid);
@@ -62,10 +63,10 @@ namespace EventApi.Tests
         public async Task CreateBooking_JustAfterCreating_ReturnsCorrectState()
         {
             // Arrange
-            var evnt = await _eventService.GetEventByIdAsync(_testGuid, CancellationToken.None);
+            var evnt = await _eventService.GetEventByIdAsync(_testGuid);
 
             // Act
-            var booking = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            var booking = await _bookingService.CreateBookingAsync(evnt.Id);
 
             // Assert
             Assert.Equal(BookingStatus.Pending, booking.Status);
@@ -75,12 +76,12 @@ namespace EventApi.Tests
         public async Task CreateBooking_AfterProcessingByBPS_ReturnsCorrectState()
         {
             // Arrange
-            var evnt = await _eventService.GetEventByIdAsync(_testGuid, CancellationToken.None);
+            var evnt = await _eventService.GetEventByIdAsync(_testGuid);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20)); // предельное время цикла, чтобы не зависал бескоонечно если что не так
             using var taskBPS = _bookingProcessingService.StartAsync(cts.Token);
 
             // Act
-            BookingDto booking_before_processing = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            BookingDto booking_before_processing = await _bookingService.CreateBookingAsync(evnt.Id);
             BookingDto booking_after_processing = booking_before_processing;
 
             while (!cts.Token.IsCancellationRequested)
@@ -89,7 +90,7 @@ namespace EventApi.Tests
 
                 using var scope = _serviceProvider.CreateScope();
                 var bookingService = scope.ServiceProvider.GetRequiredService<IBookingService>();
-                booking_after_processing = await bookingService.GetBookingByIdAsync(booking_before_processing.Id, CancellationToken.None);
+                booking_after_processing = await bookingService.GetBookingByIdAsync(booking_before_processing.Id);
 
                 // Если статус брони изменился (не начальный), выходим из цикла через cts.Cancel (он же остановливает фоновый BPS)
                 if (booking_after_processing.Status != BookingStatus.Pending)
@@ -106,14 +107,14 @@ namespace EventApi.Tests
         public async Task CreateSeveralBookings_ExistingEvent_ReturnsUniqueIds()
         {
             // Arrange
-            var evnt = await _eventService.GetEventByIdAsync(_testGuid, CancellationToken.None);
+            var evnt = await _eventService.GetEventByIdAsync(_testGuid);
             int count = 5;
             HashSet<Guid> ids = new HashSet<Guid>();
 
             // Act
             for (int i = 0; i < count; i++)
             {
-                var booking = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+                var booking = await _bookingService.CreateBookingAsync(evnt.Id);
                 ids.Add(booking.Id);
             }
 
@@ -126,11 +127,11 @@ namespace EventApi.Tests
         public async Task GetBookingById_AfterCreating_ReturnsCorrectInfo()
         {
             // Arrange
-            var evnt = await _eventService.GetEventByIdAsync(_testGuid, CancellationToken.None);
-            var expected = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            var evnt = await _eventService.GetEventByIdAsync(_testGuid);
+            var expected = await _bookingService.CreateBookingAsync(evnt.Id);
 
             // Act
-            var booking = await _bookingService.GetBookingByIdAsync(expected.Id, CancellationToken.None);
+            var booking = await _bookingService.GetBookingByIdAsync(expected.Id);
 
             // Assert
             Assert.Equal(expected.Id, booking.Id);
@@ -147,7 +148,7 @@ namespace EventApi.Tests
             var id = _zeroGuid;
 
             // Act & Assert
-            var exception = await Assert.ThrowsAsync<NotFoundException>(() => _bookingService.GetBookingByIdAsync(id, CancellationToken.None));
+            var exception = await Assert.ThrowsAsync<NotFoundException>(() => _bookingService.GetBookingByIdAsync(id));
 
             // Assert
             Assert.Equal(typeof(NotFoundException), exception.GetType());
@@ -160,7 +161,7 @@ namespace EventApi.Tests
             var eventId = _zeroGuid;
 
             // Act & Assert
-            var exception = await Assert.ThrowsAsync<NotFoundException>(() => _bookingService.CreateBookingAsync(eventId, CancellationToken.None));
+            var exception = await Assert.ThrowsAsync<NotFoundException>(() => _bookingService.CreateBookingAsync(eventId));
 
             // Assert
             Assert.Equal(typeof(NotFoundException), exception.GetType());
@@ -175,8 +176,8 @@ namespace EventApi.Tests
             // Act & Assert
             var exception = await Assert.ThrowsAsync<NotFoundException>(async () =>
             {
-                await _eventService.DeleteAsync(eventId, CancellationToken.None);
-                await _bookingService.CreateBookingAsync(eventId, CancellationToken.None);
+                await _eventService.DeleteAsync(eventId);
+                await _bookingService.CreateBookingAsync(eventId);
             });
 
             // Assert
@@ -191,12 +192,12 @@ namespace EventApi.Tests
             var expected = Booking.Create(_testGuid);
 
             // Act
-            await _dbContext.Bookings.AddAsync(expected, CancellationToken.None); //_bookingStore.CreateAsync(expected, CancellationToken.None);
-            await _dbContext.SaveChangesAsync(CancellationToken.None);
-            var booking = await _dbContext.Bookings.FindAsync(expected.Id, CancellationToken.None); //_bookingStore.GetByIdAsync(expected.Id, CancellationToken.None);
+            await _dbContext.Bookings.AddAsync(expected);
+            await _dbContext.SaveChangesAsync();
+            var booking = await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == expected.Id);
 
             // Assert
-            Assert.Equal(expected.Id, booking.Id);
+            Assert.Equal(expected.Id, booking?.Id);
         }
 
         [Fact]

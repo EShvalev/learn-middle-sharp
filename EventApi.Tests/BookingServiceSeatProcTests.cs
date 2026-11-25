@@ -54,23 +54,10 @@ namespace EventApi.Tests
                 withValidation: true
             );
 
-            await _dbContext.Events.AddAsync(evnt, CancellationToken.None);
-            await _dbContext.SaveChangesAsync(CancellationToken.None);
+            await _dbContext.Events.AddAsync(evnt);
+            await _dbContext.SaveChangesAsync();
 
             return evnt;
-        }
-
-        // Вспомогательный метод для тестов: устанавливает заданное TotalSeats.
-        private void ResetEventSeats(Event evnt, int totalSeats)
-        {
-            evnt.Update(
-                title: evnt.Title,
-                description: evnt.Description,
-                startAt: evnt.StartAt,
-                endAt: evnt.EndAt,
-                totalSeats: totalSeats,
-                withValidation: false
-                );
         }
 
         [Fact]
@@ -81,10 +68,10 @@ namespace EventApi.Tests
             int expectedSeats = evnt.AvailableSeats - 1;
 
             // Act
-            var booking = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            var booking = await _bookingService.CreateBookingAsync(evnt.Id);
             // После манипуляций с бронированием событие нужно запрашивать из хранилища, т.к. именно в нем содержится актуальная версия состояния
-            //await _dbContext.Entry(evnt).ReloadAsync(CancellationToken.None); //_eventStore.GetByIdAsync(evnt.Id, CancellationToken.None);
-            evnt = await _dbContext.Events.FindAsync(evnt.Id, CancellationToken.None);
+            await _dbContext.Entry(evnt).ReloadAsync();
+            //evnt = await _dbContext.Events.FindAsync(evnt.Id);
 
             // Assert
             Assert.Equal(BookingStatus.Pending, booking.Status);
@@ -103,12 +90,12 @@ namespace EventApi.Tests
             // Act
             for (int i = 0; i < count; i++)
             {
-                var booking = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+                var booking = await _bookingService.CreateBookingAsync(evnt.Id);
                 ids.Add(booking.Id);
             }
             // После манипуляций с бронированием событие нужно запрашивать из хранилища, т.к. именно в нем содержится актуальная версия состояния
-            //await _dbContext.Entry(evnt).ReloadAsync(CancellationToken.None); //_eventStore.GetByIdAsync(evnt.Id, CancellationToken.None);
-            evnt = await _dbContext.Events.FindAsync(evnt.Id, CancellationToken.None);
+            await _dbContext.Entry(evnt).ReloadAsync();
+            //evnt = await _dbContext.Events.FindAsync(evnt.Id);
 
             // Assert
             Assert.DoesNotContain(_zeroGuid, ids);
@@ -128,7 +115,7 @@ namespace EventApi.Tests
             {
                 for (int i = 0; i < count; i++)
                 {
-                    await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+                    await _bookingService.CreateBookingAsync(evnt.Id);
                 }
             });
 
@@ -143,9 +130,9 @@ namespace EventApi.Tests
             var evnt = await CreateTestEvent(totalSeats: 1);
 
             // Act
-            await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None); // резевируем одно место, т.к. всего было одно, следующий вызов должен выбросить исключение
+            await _bookingService.CreateBookingAsync(evnt.Id); // резевируем одно место, т.к. всего было одно, следующий вызов должен выбросить исключение
 
-            var exception = await Assert.ThrowsAsync<NoAvailableSeatsException>(async () => await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None));
+            var exception = await Assert.ThrowsAsync<NoAvailableSeatsException>(async () => await _bookingService.CreateBookingAsync(evnt.Id));
 
             // Assert
             Assert.Equal(typeof(NoAvailableSeatsException), exception.GetType());
@@ -156,11 +143,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var evnt = await CreateTestEvent(totalSeats: 1);
-            var expected = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            var expected = await _bookingService.CreateBookingAsync(evnt.Id);
             int expectedSeats = evnt.AvailableSeats; // после отмены брони количество свободных мест не должно измениться
 
             // Act
-            var booking = await _bookingService.ConfirmBookingAsync(expected.Id, CancellationToken.None);
+            var booking = await _bookingService.ConfirmBookingAsync(expected.Id);
 
             // Assert
             Assert.Equal(expected.Id, booking.Id);
@@ -176,17 +163,17 @@ namespace EventApi.Tests
         {
             // Arrange
             var evnt = await CreateTestEvent(totalSeats: 1);
-            var expected = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            var expected = await _bookingService.CreateBookingAsync(evnt.Id);
             // После манипуляций с бронированием событие нужно запрашивать из хранилища, т.к. именно в нем содержится актуальная версия состояния
-            //await _dbContext.Entry(evnt).ReloadAsync(CancellationToken.None); //_eventStore.GetByIdAsync(evnt.Id, CancellationToken.None);
-            evnt = await _dbContext.Events.FindAsync(evnt.Id, CancellationToken.None);
+            await _dbContext.Entry(evnt).ReloadAsync();
+            //evnt = await _dbContext.Events.FindAsync(evnt.Id);
             int expectedSeats = evnt.AvailableSeats + 1; // после отмены брони одно свободное место должно вернуться
 
             // Act
-            var booking = await _bookingService.RejectBookingAsync(expected.Id, CancellationToken.None);
+            var booking = await _bookingService.RejectBookingAsync(expected.Id);
             // После манипуляций с бронированием событие нужно запрашивать из хранилища, т.к. именно в нем содержится актуальная версия состояния
-            //await _dbContext.Entry(evnt).ReloadAsync(CancellationToken.None); //_eventStore.GetByIdAsync(evnt.Id, CancellationToken.None);
-            evnt = await _dbContext.Events.FindAsync(evnt.Id, CancellationToken.None);
+            await _dbContext.Entry(evnt).ReloadAsync();
+            //evnt = await _dbContext.Events.FindAsync(evnt.Id);
 
             // Assert
             Assert.Equal(expected.Id, booking.Id);
@@ -202,11 +189,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var evnt = await CreateTestEvent(totalSeats: 1);
-            var first_booking = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            var first_booking = await _bookingService.CreateBookingAsync(evnt.Id);
 
             // Act
-            await _bookingService.RejectBookingAsync(first_booking.Id, CancellationToken.None);
-            var another_booking = await _bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+            await _bookingService.RejectBookingAsync(first_booking.Id);
+            var another_booking = await _bookingService.CreateBookingAsync(evnt.Id);
 
             // Assert
             // Вторая бронь создана в начальном статусе
@@ -227,7 +214,7 @@ namespace EventApi.Tests
                 {
                     using var scope = _serviceProvider.CreateScope();
                     var bookingService = scope.ServiceProvider.GetRequiredService<IBookingService>();
-                    await bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+                    await bookingService.CreateBookingAsync(evnt.Id);
                 }))
                 .ToList();
 
@@ -237,7 +224,7 @@ namespace EventApi.Tests
                 await Task.WhenAll(allTasks);
             });
             // После манипуляций с бронированием событие нужно перезапрашивать из хранилища, т.к. в Task.Run создавались локальные БД контексты.
-            await _dbContext.Entry(evnt).ReloadAsync(CancellationToken.None);
+            await _dbContext.Entry(evnt).ReloadAsync();
 
             // Assert
             Assert.Equal(5, allTasks.Where(t => t.IsCompletedSuccessfully).Count());
@@ -260,14 +247,14 @@ namespace EventApi.Tests
                 {
                     using var scope = _serviceProvider.CreateScope();
                     var bookingService = scope.ServiceProvider.GetRequiredService<IBookingService>();
-                    var booking = bookingService.CreateBookingAsync(evnt.Id, CancellationToken.None);
+                    var booking = bookingService.CreateBookingAsync(evnt.Id);
                     ids.Add(booking.Result.Id);
                 }
                 ));
 
             await Task.WhenAll(allTasks);
             // После манипуляций с бронированием событие нужно перезапрашивать из хранилища, т.к. в Task.Run создавались локальные БД контексты.
-            await _dbContext.Entry(evnt).ReloadAsync(CancellationToken.None);
+            await _dbContext.Entry(evnt).ReloadAsync();
 
             // Assert
             Assert.Equal(count, ids.Distinct().Count());

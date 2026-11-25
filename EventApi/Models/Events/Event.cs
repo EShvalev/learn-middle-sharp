@@ -17,7 +17,7 @@ namespace EventApi.Models.Events
         private Event() { }
 
         // Фабричный метод создания/инициализации
-        public static Event Create(string title, string? description, DateTime? startAt, DateTime? endAt, int? totalSeats, bool withValidation = true)
+        public static Event Create(string? title, string? description, DateTime? startAt, DateTime? endAt, int? totalSeats, bool withValidation = true)
         {
             if (withValidation)
                 ValidateParams(null, title, description, startAt, endAt, totalSeats);
@@ -35,40 +35,21 @@ namespace EventApi.Models.Events
             return evnt;
         }
 
-        // Метод Clone(), используется в Get методах для отказа от прямого доступа к элементам хранилища (подготовка к переходу на EF)
-        public Event Clone() => new()
-        {
-            Id = this.Id,
-            Title = this.Title,
-            Description = this.Description,
-            StartAt = this.StartAt,
-            EndAt = this.EndAt,
-            TotalSeats = this.TotalSeats,
-            AvailableSeats = this.AvailableSeats
-        };
-
-        public Event Update(string title, string? description = null, DateTime? startAt = null, DateTime? endAt = null, int? totalSeats = null, bool withValidation = true)
+        public Event Update(string? title, string? description = null, DateTime? startAt = null, DateTime? endAt = null, bool withValidation = true)
         {
             if (withValidation)
-                ValidateParams(this, title, description, startAt, endAt, totalSeats);
+                ValidateParams(this, title, description, startAt, endAt, this.TotalSeats);
 
-            this.Title = title;
+            this.Title = title!;
             this.Description = description;
             this.StartAt = startAt!.Value;
             this.EndAt = endAt!.Value;
-
-            if (totalSeats != null && totalSeats != this.TotalSeats)
-            {
-                int deltaSeats = totalSeats.Value - this.TotalSeats;
-                this.TotalSeats = ResetSeats(0, int.MaxValue, totalSeats.Value);
-                this.AvailableSeats = ResetSeats(0, this.TotalSeats, this.AvailableSeats + deltaSeats);
-            }
 
             return this;
         }
 
         // Валидация доменных инвариантов: если не прошла, выбрасываются исключения
-        private static void ValidateParams(Event? evnt, string title, string? description, DateTime? startAt, DateTime? endAt, int? totalSeats)
+        private static void ValidateParams(Event? evnt, string? title, string? description, DateTime? startAt, DateTime? endAt, int? totalSeats)
         {
             var errors = new Dictionary<string, ICollection<string>>();
 
@@ -139,21 +120,6 @@ namespace EventApi.Models.Events
 
         public bool TryReserveSeats(int count = 1)
         {
-            // 19.11.2026: после добавления KeyLockedManager как сквозного сервиса блокировки убрал CAS вызовы по замечанию "не стоит смешивать два типа блокировок на изменении одного объекта" 
-            // Оставил закомментрованную прежнюю версию до следующего спринта.
-            //int current, updated;
-
-            //do
-            //{
-            //    current = this.AvailableSeats;
-
-            //    if (current - count < 0)
-            //        return false;
-
-            //    updated = current - count;
-            //}
-            //while (Interlocked.CompareExchange(ref this.availableSeats, updated, current) != current);
-
             if (this.AvailableSeats < count)
                 return false;
 
@@ -164,21 +130,6 @@ namespace EventApi.Models.Events
 
         public void ReleaseSeats(int count = 1)
         {
-            // 19.11.2026: после добавления KeyLockedManager как сквозного сервиса блокировки убрал CAS вызовы по замечанию "не стоит смешивать два типа блокировок на изменении одного объекта" 
-            // Оставил закомментрованную прежнюю версию до следующего спринта.
-            //int current, updated;
-
-            //do
-            //{
-            //    current = this.AvailableSeats;
-
-            //    if (current + count > this.TotalSeats)
-            //        return;
-
-            //    updated = current + count;
-            //}
-            //while (Interlocked.CompareExchange(ref this.availableSeats, updated, current) != current);
-
             this.AvailableSeats = Math.Max(0, Math.Min(TotalSeats, AvailableSeats + count));
         }
     }

@@ -54,7 +54,7 @@ namespace EventApi.Presentation.Events
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update(Guid id, CreateEventDto eventReq, CancellationToken ct)
+        public async Task<IActionResult> Update(Guid id, UpdateEventDto eventReq, CancellationToken ct)
         {
             await _eventService.UpdateEventAsync(id, eventReq, ct);
             return NoContent();

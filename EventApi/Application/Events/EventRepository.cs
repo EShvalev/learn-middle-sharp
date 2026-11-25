@@ -20,7 +20,7 @@ namespace EventApi.Application.Events
         {
             ArgumentNullException.ThrowIfNull(evnt);
 
-            if (await _dbContext.Events.FindAsync(evnt.Id, ct) != null)
+            if (await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == evnt.Id, ct) != null)
             {
                 throw new InvalidOperationException($"Событие с ID {evnt.Id} уже существует.");
             }
@@ -30,14 +30,14 @@ namespace EventApi.Application.Events
 
         public async Task<Event?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
-            return await _dbContext.Events.FindAsync(id, ct);
+            return await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
         }
 
         public async Task UpdateAsync(Guid id, Event evnt, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(evnt);
 
-            if (await _dbContext.Events.FindAsync(id, ct) == null)
+            if (await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct) == null)
                 throw new NotFoundException($"Событие {id} не найдено.");
 
             _dbContext.Events.Update(evnt);
@@ -45,7 +45,7 @@ namespace EventApi.Application.Events
 
         public async Task DeleteAsync(Guid id, CancellationToken ct = default)
         {
-            Event? evnt = await _dbContext.Events.FindAsync(id, ct);
+            Event? evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
             if (evnt == null)
                 throw new NotFoundException($"Событие {id} не найдено.");
 

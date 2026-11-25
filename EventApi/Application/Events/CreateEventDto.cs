@@ -1,5 +1,4 @@
-﻿using EventApi.Models.Events;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace EventApi.Application.Events
 {
@@ -14,16 +13,6 @@ namespace EventApi.Application.Events
         public DateTime? EndAt { get; set; }
         [Required(ErrorMessage = "Общее количество мест обязательно.")]
         public int? TotalSeats { get; set; }
-
-        public CreateEventDto() { }
-        public CreateEventDto(Event evnt)
-        {
-            Title = evnt.Title;
-            Description = evnt.Description;
-            StartAt = evnt.StartAt;
-            EndAt = evnt.EndAt;
-            TotalSeats = evnt.TotalSeats;
-        }
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
@@ -42,20 +31,6 @@ namespace EventApi.Application.Events
             }
 
             return errors;
-        }
-
-        public void ThrowsExceptionIfInvalid()
-        {
-            var context = new ValidationContext(this, serviceProvider: null, items: null);
-            var results = new List<ValidationResult>();
-            bool isValid = Validator.TryValidateObject(this, context, results, validateAllProperties: true);
-
-            if (!isValid)
-            {
-                var errors = results.Select(r => r.ErrorMessage);
-                var summary = string.Join(Environment.NewLine, errors);
-                throw new ValidationException(summary);
-            }
         }
     }
 }

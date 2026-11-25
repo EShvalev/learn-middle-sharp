@@ -23,7 +23,7 @@ namespace EventApi.Application.Bookings
         {
             ArgumentNullException.ThrowIfNull(booking);
 
-            if (await _dbContext.Events.FindAsync(booking.Id, ct) != null)
+            if (await _dbContext.Events.FirstOrDefaultAsync(b => b.Id == booking.Id, ct) != null)
             {
                 throw new InvalidOperationException($"Бронирование с ID {booking.Id} уже существует.");
             }
@@ -33,14 +33,14 @@ namespace EventApi.Application.Bookings
 
         public async Task<Booking?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
-            return await _dbContext.Bookings.FindAsync(id, ct);
+            return await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
         }
 
         public async Task UpdateAsync(Guid id, Booking booking, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(booking);
 
-            if (await _dbContext.Bookings.FindAsync(id, ct) == null)
+            if (await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct) == null)
                 throw new NotFoundException($"Бронирование {id} не найдено.");
 
             _dbContext.Bookings.Update(booking);
@@ -48,7 +48,7 @@ namespace EventApi.Application.Bookings
 
         public async Task DeleteAsync(Guid id, CancellationToken ct = default)
         {
-            Booking? booking = await _dbContext.Bookings.FindAsync(id, ct);
+            Booking? booking = await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
             if (booking == null)
                 throw new NotFoundException($"Бронирование {id} не найдено.");
 

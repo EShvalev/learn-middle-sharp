@@ -33,7 +33,7 @@ namespace EventApi.Application.Bookings
             //lock (_bookingLock)
             using (await _lockManager.AcquireEventLockAsync(eventId, ct))
             {
-                var evnt = await _dbContext.Events.FindAsync(eventId, ct);
+                var evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == eventId, ct);
                 if (evnt == null)
                     throw new NotFoundException($"Событие {eventId} не найдено. Бронирование по нему не создано.");
 
@@ -51,7 +51,7 @@ namespace EventApi.Application.Bookings
 
         public async Task<BookingDto> ConfirmBookingAsync(Guid id, CancellationToken ct = default)
         {
-            var booking = await _dbContext.Bookings.FindAsync(id, ct);
+            var booking = await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
             if (booking == null)
                 throw new NotFoundException($"Бронирование {id} не найдено.");
 
@@ -63,7 +63,7 @@ namespace EventApi.Application.Bookings
 
         public async Task<BookingDto> RejectBookingAsync(Guid id, CancellationToken ct = default)
         {
-            var booking = await _dbContext.Bookings.FindAsync(id, ct);
+            var booking = await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
             if (booking == null)
                 throw new NotFoundException($"Бронирование {id} не найдено.");
 
@@ -73,7 +73,7 @@ namespace EventApi.Application.Bookings
                 booking.Reject();
                 _dbContext.Bookings.Update(booking);
 
-                var evnt = await _dbContext.Events.FindAsync(booking.EventId, ct);
+                var evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == booking.EventId, ct);
                 if (evnt == null)
                     throw new NotFoundException($"Событие {booking.EventId} не найдено. Отмены бронирования по нему не произошло.");
 
@@ -86,7 +86,7 @@ namespace EventApi.Application.Bookings
 
         public async Task<BookingDto> GetBookingByIdAsync(Guid id, CancellationToken ct = default)
         {
-            var booking = await _dbContext.Bookings.FindAsync(id, ct);
+            var booking = await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
             if (booking == null)
                 throw new NotFoundException(string.Format("Бронирование {0} не найдено.", id));
 

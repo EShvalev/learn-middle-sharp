@@ -87,11 +87,11 @@ namespace EventApi.Application.Bookings
             await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
             using var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-            var booking = await context.Bookings.FindAsync(bookingId, ct);
+            var booking = await context.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId, ct);
             if (booking == null)
                 return;
 
-            Event? evnt = await context.Events.FindAsync(booking.EventId, ct);
+            Event? evnt = await context.Events.FirstOrDefaultAsync(e => e.Id == booking.EventId, ct);
 
             // Блокировка здесь больше не нужна, т.к. каждая задача теперь работает со своим экземпляром DbContext
             //await _processingSemaphore.WaitAsync(ct);

@@ -49,7 +49,8 @@ public class Program
 
         builder.Services.AddAuthorization();
 
-        builder.Services.AddSwaggerGen();
+        //builder.Services.AddSwaggerGen();
+        builder.Services.AddOpenApi();
 
         // Регистрируем свои сервисы
         builder.Services.AddSingleton<IKeyedLockManager, KeyedLockManager>();
@@ -85,8 +86,10 @@ public class Program
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
-            app.UseSwagger();
-            app.UseSwaggerUI();
+            //app.UseSwagger();
+            //app.UseSwaggerUI();
+            app.MapOpenApi();
+            app.UseSwaggerUI(c => c.SwaggerEndpoint("/openapi/v1.json", "Open Api V1"));
         }
 
         // Гарантируем создание объектов БД, если еще не созданы

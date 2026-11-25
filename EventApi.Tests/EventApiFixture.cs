@@ -15,9 +15,9 @@ namespace EventApi.Tests
     //[CollectionDefinition("GlobalCollection")]
     //public class GlobalCollection : ICollectionFixture<EventApiFixture> { }
 
-    public class EventApiFixture
+    public class EventApiFixture : IDisposable
     {
-        public IServiceProvider serviceProvider { get; set; }
+        public ServiceProvider serviceProvider { get; set; }
 
         public Guid zeroGuid = Guid.Parse("00000000-0000-0000-0000-000000000000");
         public Guid testEventGuid { get; set; }
@@ -74,6 +74,11 @@ namespace EventApi.Tests
             testEventGuidToDelete = GetEventIdByTitle(eventService, "Джем-сэшн");
 
             Console.WriteLine("EventApiFixture() constructor called.");
+        }
+
+        public void Dispose()
+        {
+            serviceProvider.Dispose();
         }
 
         private void InitEvents(IEventService eventService)
