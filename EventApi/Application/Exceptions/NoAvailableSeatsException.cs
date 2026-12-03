@@ -1,4 +1,4 @@
-﻿namespace EventApi.Models.Exceptions
+﻿namespace EventApi.Application.Exceptions
 {
     public class NoAvailableSeatsException : Exception
     {

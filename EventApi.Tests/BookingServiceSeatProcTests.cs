@@ -1,9 +1,9 @@
 ﻿using EventApi.Application.Bookings;
 using EventApi.Application.Events;
+using EventApi.Application.Exceptions;
 using EventApi.DataAсcess;
 using EventApi.Models.Bookings;
 using EventApi.Models.Events;
-using EventApi.Models.Exceptions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Collections.Concurrent;

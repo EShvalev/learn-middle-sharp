@@ -1,5 +1,4 @@
 ﻿using EventApi.Application;
-using EventApi.Application.Bookings;
 using EventApi.Application.Events;
 using Microsoft.AspNetCore.Mvc;
 

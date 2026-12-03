@@ -1,4 +1,5 @@
-﻿using EventApi.Models.Exceptions;
+﻿using EventApi.Application.Exceptions;
+using EventApi.Models.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EventApi.Presentation.Extensions
@@ -31,6 +32,14 @@ namespace EventApi.Presentation.Extensions
                     Title = "Недопустимый статус",
                     Detail = ex.Message,
                     Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+                },
+
+                NotFoundException ex => new ProblemDetails
+                {
+                    Status = StatusCodes.Status404NotFound,
+                    Title = "Ресурс не найден",
+                    Detail = ex.Message,
+                    Type = "https://tools.ietf.org/html/rfc9110#section-15.5.5"
                 },
 
                 NoAvailableSeatsException ex => new ProblemDetails

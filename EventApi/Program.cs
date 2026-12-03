@@ -100,8 +100,14 @@ public class Program
             using (var scope = app.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                db.Database.EnsureCreated();
+                db.Database.Migrate();
             }
+            // 03.12.2026: убрал EnsureCreated, теперь БД создается через миграции.
+            //using (var scope = app.Services.CreateScope())
+            //{
+            //    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            //    db.Database.EnsureCreated();
+            //}
         }
         catch (Exception ex)
         {

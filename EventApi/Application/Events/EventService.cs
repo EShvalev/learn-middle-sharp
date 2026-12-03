@@ -1,8 +1,6 @@
 ﻿using EventApi.Application.Exceptions;
-using EventApi.DataAсcess;
 using EventApi.Models.Events;
 using EventApi.Models.Exceptions;
-using Microsoft.EntityFrameworkCore;
 
 namespace EventApi.Application.Events
 {
