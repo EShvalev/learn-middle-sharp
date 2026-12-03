@@ -8,7 +8,7 @@ namespace EventApi.DataAccess.Configurations
     {
         public void Configure(EntityTypeBuilder<Booking> builder)
         {
-            builder.ToTable("bookings", "core");
+            builder.ToTable("bookings");
             builder.HasKey(b => b.Id);
             builder.Property(b => b.Id)
                 .ValueGeneratedNever();
