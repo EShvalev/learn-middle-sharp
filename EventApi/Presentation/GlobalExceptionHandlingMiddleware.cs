@@ -1,5 +1,6 @@
 ﻿using EventApi.Application.Exceptions;
 using EventApi.Models.Bookings;
+using EventApi.Models.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EventApi.Presentation

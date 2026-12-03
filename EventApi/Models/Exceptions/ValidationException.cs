@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
-namespace EventApi.Application.Exceptions
+namespace EventApi.Models.Exceptions
 {
     public sealed class ValidationException : Exception
     {

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using EventApi.Application.Events;
 using EventApi.Application.Exceptions;
+using EventApi.Models.Exceptions;
 
 namespace EventApi.Tests
 {

@@ -1,5 +1,5 @@
 ﻿using EventApi.Models.Bookings;
-using EventApi.Application.Exceptions;
+using EventApi.Models.Exceptions;
 
 namespace EventApi.Models.Events
 {
