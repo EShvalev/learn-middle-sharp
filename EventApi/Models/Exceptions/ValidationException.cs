@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-
-namespace EventApi.Models.Exceptions
+﻿namespace EventApi.Models.Exceptions
 {
     public sealed class ValidationException : Exception
     {
@@ -18,14 +16,5 @@ namespace EventApi.Models.Exceptions
                 { field, new[] { error } }
             };
         }
-
-        public ProblemDetails ToProblemDetails()
-            => new ProblemDetails()
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Ошибка валидации",
-                Detail = string.Join(Environment.NewLine, Errors.Select(kv => $"{kv.Key}: {string.Join(";", kv.Value!.Select(s => s))}")),
-                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
-            };
     }
 }

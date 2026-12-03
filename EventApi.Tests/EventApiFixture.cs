@@ -56,6 +56,8 @@ namespace EventApi.Tests
 
             // Собственные сервисы, взаимодействие которых тестируем
             services.AddSingleton<IKeyedLockManager, KeyedLockManager>();
+            services.AddScoped<IEventRepository, EventRepository>();
+            services.AddScoped<IBookingRepository, BookingRepository>();
             services.AddScoped<IEventService, EventService>();
             services.AddScoped<IBookingService, BookingService>();
             services.AddHostedService<BookingProcessingService>();

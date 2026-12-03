@@ -98,7 +98,7 @@ namespace EventApi.Tests
             var result = await _eventService.GetEventsAsync(null, startSince, endTill, 1, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, result.TotalCount);
+            Assert.Equal(expectedCount, result.Items.Length);
         }
 
         // Параметры фильтрации и пагинации (title, from, to, page, pageSize) + ожидаемое количество событий в выборке (expectedCount)

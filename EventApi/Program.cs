@@ -54,6 +54,8 @@ public class Program
 
         // Регистрируем свои сервисы
         builder.Services.AddSingleton<IKeyedLockManager, KeyedLockManager>();
+        builder.Services.AddScoped<IEventRepository, EventRepository>();
+        builder.Services.AddScoped<IBookingRepository, BookingRepository>();
         builder.Services.AddScoped<IEventService, EventService>();
         builder.Services.AddScoped<IBookingService, BookingService>();
 

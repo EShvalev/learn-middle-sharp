@@ -1,6 +1,5 @@
 ﻿using EventApi.DataAсcess;
 using EventApi.Models.Bookings;
-using EventApi.Application.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
 
@@ -10,54 +9,45 @@ namespace EventApi.Application.Bookings
     {
         private readonly ConcurrentDictionary<Guid, Booking> _bookings = new ConcurrentDictionary<Guid, Booking>();
 
-        private readonly AppDbContext _dbContext;
+        private readonly AppDbContext _context;
 
-        public BookingRepository(
-            AppDbContext appDbContext
-            )
+        public BookingRepository(AppDbContext context)
         {
-            _dbContext = appDbContext;
+            _context = context;
         }
 
-        public async Task CreateAsync(Booking booking, CancellationToken ct)
-        {
-            ArgumentNullException.ThrowIfNull(booking);
-
-            if (await _dbContext.Events.FirstOrDefaultAsync(b => b.Id == booking.Id, ct) != null)
-            {
-                throw new InvalidOperationException($"Бронирование с ID {booking.Id} уже существует.");
-            }
-
-            await _dbContext.Bookings.AddAsync(booking, ct);
-        }
+        public async Task<List<Booking>> GetAllAsync(CancellationToken ct = default) =>
+            await _context.Bookings
+                .AsNoTracking()
+                .AsQueryable()
+                .ToListAsync();
 
         public async Task<Booking?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
-            return await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
+            return await _context.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
         }
 
-        public async Task UpdateAsync(Guid id, Booking booking, CancellationToken ct = default)
+        public async Task<Booking> CreateAsync(Booking booking, CancellationToken ct)
         {
             ArgumentNullException.ThrowIfNull(booking);
-
-            if (await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct) == null)
-                throw new NotFoundException($"Бронирование {id} не найдено.");
-
-            _dbContext.Bookings.Update(booking);
+            await _context.Bookings.AddAsync(booking, ct);
+            await _context.SaveChangesAsync();
+            return booking;
         }
 
-        public async Task DeleteAsync(Guid id, CancellationToken ct = default)
+        public async Task<Booking> UpdateAsync(Booking booking, CancellationToken ct = default)
         {
-            Booking? booking = await _dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
-            if (booking == null)
-                throw new NotFoundException($"Бронирование {id} не найдено.");
-
-            _dbContext.Bookings.Remove(booking);
+            ArgumentNullException.ThrowIfNull(booking);
+            _context.Bookings.Update(booking);
+            await _context.SaveChangesAsync();
+            return booking;
         }
 
-        public async Task<IEnumerable<Booking>> GetAllAsync(CancellationToken ct = default) =>
-            _dbContext.Bookings
-                .AsNoTracking()
-                .AsQueryable();
+        public async Task DeleteAsync(Booking booking, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(booking);
+            _context.Bookings.Remove(booking);
+            await _context.SaveChangesAsync();
+        }
     }
 }

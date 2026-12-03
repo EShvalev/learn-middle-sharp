@@ -8,18 +8,15 @@ namespace EventApi.Application.Events
 {
     public class EventService : IEventService
     {
-        private readonly AppDbContext _dbContext;
-        private readonly IKeyedLockManager _lockManager;
+        private readonly IEventRepository _eventRepository;
         private readonly ILogger<EventService> _logger;
 
         public EventService(
-            AppDbContext dbContext,
-            IKeyedLockManager lockManager,
+            IEventRepository eventRepository,
             ILogger<EventService> logger
             )
         {
-            _dbContext = dbContext;
-            _lockManager = lockManager;
+            _eventRepository = eventRepository;
             _logger = logger;
         }
 
@@ -33,27 +30,9 @@ namespace EventApi.Application.Events
             if (page < 1)
                 throw new ValidationException(nameof(page), string.Format("Значение должно быть больше 0."));
 
-            var query = _dbContext.Events
-                .AsNoTracking()
-                .AsQueryable();
+            var items = await _eventRepository.GetByFiltersAsync(title, from, to, page, pageSize, ct);
 
-            // По замечанию из ревью 2 спринта, не применяем этот фильтр также если строка пустая
-            if (!string.IsNullOrEmpty(title))
-                query = query.Where(e => e.Title.Contains(title, StringComparison.OrdinalIgnoreCase));
-
-            if (from.HasValue)
-                query = query.Where(e => e.StartAt >= from.Value);
-
-            if (to.HasValue)
-                query = query.Where(e => e.StartAt <= to.Value); // bugfix: была ошибка, проверялось условие по e.EndAt - исправлено (+1 тест + README fixes)
-
-            var items = await query
-                .OrderBy(e => e.Id)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(ct);
-
-            var totalCount = await query.CountAsync(ct);
+            var totalCount = await _eventRepository.GetTotalCountAsync(ct);
 
             return new PaginatedResult<EventDto>
             {
@@ -66,7 +45,7 @@ namespace EventApi.Application.Events
 
         public async Task<EventDto> GetEventByIdAsync(Guid id, CancellationToken ct = default)
         {
-            var evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
+            var evnt = await _eventRepository.GetByIdAsync(id, ct);
             if (evnt == null)
                 throw new NotFoundException($"Событие {id} не найдено.");
 
@@ -85,34 +64,28 @@ namespace EventApi.Application.Events
                 withValidation: true
             );
 
-            await _dbContext.Events.AddAsync(evnt, ct);
-            await _dbContext.SaveChangesAsync(ct);
+            var created = await _eventRepository.CreateAsync(evnt, ct);
 
-            _logger.LogInformation("Создано событие {EventId}.", evnt.Id);
+            _logger.LogInformation("Создано событие {EventId}.", created.Id);
             return new EventDto(evnt);
         }
 
         public async Task<EventDto> UpdateEventAsync(Guid id, UpdateEventDto dto, CancellationToken ct = default)
         {
-            Event? evnt;
+            var evnt = await _eventRepository.GetByIdAsync(id, ct);
+            if (evnt == null)
+                throw new NotFoundException($"Событие {id} не найдено.");
 
-            using (await _lockManager.AcquireEventLockAsync(id, ct))
-            {
-                evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
-                if (evnt == null)
-                    throw new NotFoundException($"Событие {id} не найдено.");
+            // Валидация инвариантов перенесена в саму модель.
+            evnt.Update(
+                title: dto.Title,
+                description: dto.Description,
+                startAt: dto.StartAt,
+                endAt: dto.EndAt,
+                withValidation: true
+            );
 
-                // Валидация инвариантов перенесена в саму модель.
-                evnt.Update(
-                    title: dto.Title,
-                    description: dto.Description,
-                    startAt: dto.StartAt,
-                    endAt: dto.EndAt,
-                    withValidation: true
-                );
-
-                await _dbContext.SaveChangesAsync(ct);
-            }
+            await _eventRepository.UpdateAsync(evnt, ct);
 
             _logger.LogInformation("Обновлено событие {EventId}.", id);
             return new EventDto(evnt);
@@ -120,12 +93,11 @@ namespace EventApi.Application.Events
 
         public async Task DeleteAsync(Guid id, CancellationToken ct = default)
         {
-            Event? evnt = await _dbContext.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
+            var evnt = await _eventRepository.GetByIdAsync(id, ct);
             if (evnt == null)
                 throw new NotFoundException($"Событие {id} не найдено.");
 
-            _dbContext.Events.Remove(evnt);
-            await _dbContext.SaveChangesAsync(ct);
+            await _eventRepository.DeleteAsync(evnt, ct);
 
             _logger.LogInformation("Удалено событие {EventId}.", id);
         }

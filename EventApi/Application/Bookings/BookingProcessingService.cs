@@ -9,7 +9,6 @@ namespace EventApi.Application.Bookings
     public class BookingProcessingService : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
-        private readonly IKeyedLockManager _lockManager;
         private readonly ILogger<BookingProcessingService> _logger;
         private readonly TimeSpan _pollingInterval = TimeSpan.FromSeconds(5);
         private readonly TimeSpan _processingDelay = TimeSpan.FromSeconds(2);
@@ -18,12 +17,10 @@ namespace EventApi.Application.Bookings
 
         public BookingProcessingService(
             IServiceScopeFactory scopeFactory,
-            IKeyedLockManager lockManager,
             ILogger<BookingProcessingService> logger
             )
         {
             _scopeFactory = scopeFactory;
-            _lockManager = lockManager;
             _logger = logger;
         }
 
@@ -65,12 +62,13 @@ namespace EventApi.Application.Bookings
         private async Task ProcessBookings(CancellationToken ct)
         {
             await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
-            using var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var bookingRepo = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
 
-            var pendingIds = await context.Bookings
+            var bookings = await bookingRepo.GetAllAsync(ct);
+            var pendingIds = bookings
                 .Where(booking => booking.Status == BookingStatus.Pending)
                 .Select(booking => booking.Id)
-                .ToListAsync();
+                .ToList();
 
             var tasks = pendingIds
                 .Select(bookingId => ProcessBookingAsync(bookingId, ct))
@@ -86,15 +84,16 @@ namespace EventApi.Application.Bookings
 
             await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
             using var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var bookingRepo = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var eventRepo = scope.ServiceProvider.GetRequiredService<IEventRepository>();
 
-            var booking = await context.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId, ct);
+            var booking = await bookingRepo.GetByIdAsync(bookingId, ct);
             if (booking == null)
                 return;
 
             Event? evnt = await context.Events.FirstOrDefaultAsync(e => e.Id == booking.EventId, ct);
 
-            // Блокировка здесь больше не нужна, т.к. каждая задача теперь работает со своим экземпляром DbContext
-            //await _processingSemaphore.WaitAsync(ct);
+            // Блокировка здесь больше не нужна, т.к. каждая задача теперь работает со своим Scope.
             //using (await _lockManager.AcquireEventLockAsync(booking.EventId, ct))
             {
                 try
@@ -102,11 +101,13 @@ namespace EventApi.Application.Bookings
                     if (evnt == null)
                     {
                         booking.Reject();
+                        await bookingRepo.UpdateAsync(booking, ct);
                         _logger.LogWarning("[{Timestamp}]: Событие {EventId} не найдено, бронирование {BookingId} отклонено.", DateTime.Now, booking.EventId, booking.Id);
                     }
                     else
                     {
                         booking.Confirm();
+                        await bookingRepo.UpdateAsync(booking, ct);
                         _logger.LogInformation("[{Timestamp}]: Бронирование {BookingId} подтверждено.", DateTime.Now, booking.Id);
                     }
                 }
@@ -121,9 +122,13 @@ namespace EventApi.Application.Bookings
                         if (booking.Status != BookingStatus.Rejected)
                         {
                             booking.Reject();
+                            await bookingRepo.UpdateAsync(booking, ct);
 
                             if (evnt != null)
+                            {
                                 evnt.ReleaseSeats();
+                                await eventRepo.UpdateAsync(evnt, ct);
+                            }
 
                             _logger.LogError(ex, "При обработке бронирования {BookingId} произошла ошибка, бронирование отклонено.", booking.Id);
                         }
@@ -132,11 +137,6 @@ namespace EventApi.Application.Bookings
                     {
                         _logger.LogError(relEx, "При обработке бронирования {BookingId} произошла ошибка, попытка отклонить бронирование и вернуть места не удалась.", booking.Id);
                     }
-                }
-                finally
-                {
-                    // Сохраняем все изменения
-                    await context.SaveChangesAsync(ct);
                 }
             }
         }
