@@ -1,11 +1,10 @@
 using EventApi.Application;
 using EventApi.Application.Bookings;
 using EventApi.Application.Events;
-using EventApi.DataAсcess;
+using EventApi.DataAccess;
 using EventApi.Presentation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace EventApi;
 
@@ -54,6 +53,7 @@ public class Program
 
         // Регистрируем свои сервисы
         builder.Services.AddSingleton<IKeyedLockManager, KeyedLockManager>();
+        builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
         builder.Services.AddScoped<IEventRepository, EventRepository>();
         builder.Services.AddScoped<IBookingRepository, BookingRepository>();
         builder.Services.AddScoped<IEventService, EventService>();

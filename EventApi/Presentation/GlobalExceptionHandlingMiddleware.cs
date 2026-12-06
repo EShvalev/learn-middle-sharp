@@ -60,6 +60,9 @@ namespace EventApi.Presentation
         private static ProblemDetails MapStatusCode(Exception ex)
             => ex switch
             {
+                ArgumentNullException tex => tex.ToProblemDetails(),
+                ArgumentException tex => tex.ToProblemDetails(),
+                InvalidOperationException tex => tex.ToProblemDetails(),
                 BookingStatusException tex => tex.ToProblemDetails(),
                 NotFoundException tex => tex.ToProblemDetails(),
                 ValidationException tex => tex.ToProblemDetails(),

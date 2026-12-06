@@ -1,4 +1,5 @@
 ﻿using EventApi.Application.Exceptions;
+using EventApi.DataAccess;
 using EventApi.Models.Events;
 using EventApi.Models.Exceptions;
 
@@ -7,14 +8,17 @@ namespace EventApi.Application.Events
     public class EventService : IEventService
     {
         private readonly IEventRepository _eventRepository;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<EventService> _logger;
 
         public EventService(
             IEventRepository eventRepository,
+            IUnitOfWork unitOfWork,
             ILogger<EventService> logger
             )
         {
             _eventRepository = eventRepository;
+            _unitOfWork = unitOfWork;
             _logger = logger;
         }
 
@@ -63,6 +67,7 @@ namespace EventApi.Application.Events
             );
 
             var created = await _eventRepository.CreateAsync(evnt, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("Создано событие {EventId}.", created.Id);
             return new EventDto(evnt);
@@ -84,6 +89,7 @@ namespace EventApi.Application.Events
             );
 
             await _eventRepository.UpdateAsync(evnt, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("Обновлено событие {EventId}.", id);
             return new EventDto(evnt);
@@ -96,6 +102,7 @@ namespace EventApi.Application.Events
                 throw new NotFoundException($"Событие {id} не найдено.");
 
             await _eventRepository.DeleteAsync(evnt, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("Удалено событие {EventId}.", id);
         }

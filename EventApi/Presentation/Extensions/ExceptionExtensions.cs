@@ -26,6 +26,14 @@ namespace EventApi.Presentation.Extensions
                     Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
                 },
 
+                InvalidOperationException ex => new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Недопустимая операция",
+                    Detail = ex.Message,
+                    Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+                },
+
                 BookingStatusException ex => new ProblemDetails
                 {
                     Status = StatusCodes.Status400BadRequest,

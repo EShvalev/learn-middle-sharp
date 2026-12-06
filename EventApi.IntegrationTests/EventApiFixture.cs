@@ -1,0 +1,144 @@
+﻿using EventApi.Application.Bookings;
+using EventApi.Application.Events;
+using EventApi.DataAccess;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using System.Text;
+using Testcontainers.PostgreSql;
+
+namespace EventApi.IntegrationTests
+{
+    //[CollectionDefinition("GlobalCollection")]
+    //public class GlobalCollection : ICollectionFixture<EventApiFixture> { }
+
+    public class EventApiFixture : IAsyncLifetime
+    {
+        // Создаем БД в контейнере PostgreSQL
+        private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+        .WithImage("postgres:16-alpine")
+        .Build();
+
+        public ServiceProvider serviceProvider { get; set; }
+
+        public Guid zeroGuid = Guid.Parse("00000000-0000-0000-0000-000000000000");
+        public Guid testEventGuid { get; set; }
+        public Guid testEventGuidToDelete { get; set; }
+
+        private readonly List<CreateEventDto> _initStore = [
+            new CreateEventDto() { Title = "Джем-сэшн", Description = "Константин Хазанович", StartAt = ToUtcDateTime("2026-10-06T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-06T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Романтический джаз", Description = "Эльвира Трафова", StartAt = ToUtcDateTime("2026-10-07T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-07T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Петербургские мотивы", Description = "Ильдар Казаханов и его бэнд", StartAt = ToUtcDateTime("2026-10-08T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-08T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Джазовые портреты вокалистов", Description = "Звезды мирового джаза", StartAt = ToUtcDateTime("2026-10-09T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-09T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Сказки Чижика", Description = "Цикл джазовых сказок для самых маленьких", StartAt = ToUtcDateTime("2026-10-10T12:00:00+03"), EndAt = ToUtcDateTime("2026-10-10T14:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Вечер памяти Станислава Говорухина", Description = "", StartAt = ToUtcDateTime("2026-10-11T18:00:00+03"), EndAt = ToUtcDateTime("2026-10-11T20:30:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Весь этот джаз", Description = "Денис Кузьмин и ансамбль", StartAt = ToUtcDateTime("2026-10-12T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-12T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Джем-сэшн", Description = "Константин Хазанович", StartAt = ToUtcDateTime("2026-10-20T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-20T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Лэтин джаз", Description = "Концерт программы", StartAt = ToUtcDateTime("2026-10-22T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-22T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Традиционный джаз и свинг", Description = "", StartAt = ToUtcDateTime("2026-10-24T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-24T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Губная гармоника в джазе", Description = "", StartAt = ToUtcDateTime("2026-10-27T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-27T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Трибьют Фрэнку Синатре", Description = "", StartAt = ToUtcDateTime("2026-10-30T19:00:00+03"), EndAt = ToUtcDateTime("2026-10-30T21:00:00+03"), TotalSeats = 20}
+            ];
+
+        public EventApiFixture()
+        {
+            Console.WriteLine("EventApiFixture() constructor called.");
+        }
+
+        public async Task InitializeAsync()
+        {
+            await _postgres.StartAsync();
+
+            // Регистрируем коллекцию сервисов
+            var services = new ServiceCollection();
+
+            // Добавляем логирование в консоль
+            Console.OutputEncoding = Encoding.UTF8;
+            services.AddLogging(builder =>
+            {
+                builder.AddConsole(); // Добавляем вывод в консоль
+                builder.SetMinimumLevel(LogLevel.Information); // Минимальный уровень
+            });
+
+            // Регистрируем AppDbContext
+            services.AddDbContext<AppDbContext>(options =>
+                options
+                .UseNpgsql(_postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly("EventApi"))
+                .UseSnakeCaseNamingConvention());
+
+            // Собственные сервисы, взаимодействие которых тестируем
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<IEventRepository, EventRepository>();
+            services.AddScoped<IBookingRepository, BookingRepository>();
+            services.AddScoped<IEventService, EventService>();
+            services.AddScoped<IBookingService, BookingService>();
+            services.AddHostedService<BookingProcessingService>();
+
+            // Создаем сервис провайдер
+            serviceProvider = services.BuildServiceProvider();
+
+            // Применяем миграции
+            await using var scope = serviceProvider.CreateAsyncScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await dbContext.Database.MigrateAsync();
+
+            // Запрашиваем EventService для создания тестовой коллекции событий
+            var eventService = scope.ServiceProvider.GetRequiredService<IEventService>();
+            // Предзаполним список события в сервисе для тестирования выборок и пагинаций
+            await InitEventsAsync(eventService);
+
+            // Ищем Id выбранных события для тестов, когда событие должно быть для штатного выполнения (testEventGuid),
+            // и для тестов на удаление события или связанные действия если событие удалено (testEventGuidToDelete).
+            testEventGuid = await GetEventIdByTitleAsync(eventService, "Романтический джаз");
+            testEventGuidToDelete = await GetEventIdByTitleAsync(eventService, "Джем-сэшн");
+        }
+
+        public async Task DisposeAsync()
+        {
+            await _postgres.DisposeAsync();
+            await serviceProvider.DisposeAsync();
+        }
+
+        public AppDbContext CreateContext()
+        {
+            var options = new DbContextOptionsBuilder<AppDbContext>()
+                .UseNpgsql(_postgres.GetConnectionString())
+                .UseSnakeCaseNamingConvention()
+                .Options;
+
+            var context = new AppDbContext(options);
+            context.Database.EnsureCreated();
+            return context;
+        }
+
+        public ScopedContext CreateScopedContext()
+        {
+            var scope = serviceProvider.CreateAsyncScope();
+            return new ScopedContext(scope, scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        }
+
+        public async Task ResetDatabaseAsync()
+        {
+            await using var context = CreateContext();
+            await context.Database.ExecuteSqlRawAsync(
+                "TRUNCATE TABLE events, bookings RESTART IDENTITY CASCADE");
+        }
+
+        public static DateTime ToUtcDateTime(string dateTime) => DateTimeOffset.Parse(dateTime).UtcDateTime;
+
+        private async Task InitEventsAsync(IEventService eventService)
+        {
+            foreach (var evnt in _initStore)
+                await eventService.CreateEventAsync(evnt, CancellationToken.None);
+
+            Console.WriteLine("EventApiFixture.InitEvents() called.");
+        }
+
+        private async Task<Guid> GetEventIdByTitleAsync(IEventService eventService, string title)
+        {
+            var events = await eventService.GetEventsAsync(title, null, null, 1, 1000000, CancellationToken.None);
+            var evnt = events.Items.FirstOrDefault(e => e.Title == title);
+            return evnt != null ? evnt.Id : zeroGuid;
+        }
+    }
+}

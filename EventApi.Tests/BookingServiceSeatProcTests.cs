@@ -1,11 +1,10 @@
 ﻿using EventApi.Application.Bookings;
 using EventApi.Application.Events;
 using EventApi.Application.Exceptions;
-using EventApi.DataAсcess;
+using EventApi.DataAccess;
 using EventApi.Models.Bookings;
 using EventApi.Models.Events;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using System.Collections.Concurrent;
 
 namespace EventApi.Tests
@@ -37,21 +36,12 @@ namespace EventApi.Tests
         // Вспомогательный метод для тестов: создает тестовое событие.
         private async Task<Event> CreateTestEvent(int totalSeats)
         {
-            var dto = new CreateEventDto()
-            {
-                Title = "Джазовые портреты вокалистов",
-                Description = "Звезды мирового джаза",
-                StartAt = Convert.ToDateTime("2026-10-09T19:00:00+03"),
-                EndAt = Convert.ToDateTime("2026-10-09T21:00:00+03"),
-                TotalSeats = totalSeats
-            };
-
             var evnt = Event.Create(
-                title: dto.Title,
-                description: dto.Description,
-                startAt: dto.StartAt,
-                endAt: dto.EndAt,
-                totalSeats: dto.TotalSeats,
+                title: "Джазовые портреты вокалистов",
+                description: "Звезды мирового джаза",
+                startAt: DateTimeOffset.Parse("2026-10-09T19:00:00+03").UtcDateTime,
+                endAt: DateTimeOffset.Parse("2026-10-09T21:00:00+03").UtcDateTime,
+                totalSeats: totalSeats,
                 withValidation: true
             );
 
@@ -248,8 +238,8 @@ namespace EventApi.Tests
                 {
                     using var scope = _serviceProvider.CreateScope();
                     var bookingService = scope.ServiceProvider.GetRequiredService<IBookingService>();
-                    var booking = bookingService.CreateBookingAsync(evnt.Id);
-                    ids.Add(booking.Result.Id);
+                    var booking = await bookingService.CreateBookingAsync(evnt.Id);
+                    ids.Add(booking.Id);
                 }
                 ));
 

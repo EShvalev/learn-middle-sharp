@@ -1,4 +1,4 @@
-﻿using EventApi.DataAсcess;
+﻿using EventApi.DataAccess;
 using EventApi.Models.Bookings;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
@@ -31,7 +31,6 @@ namespace EventApi.Application.Bookings
         {
             ArgumentNullException.ThrowIfNull(booking);
             await _context.Bookings.AddAsync(booking, ct);
-            await _context.SaveChangesAsync();
             return booking;
         }
 
@@ -39,7 +38,6 @@ namespace EventApi.Application.Bookings
         {
             ArgumentNullException.ThrowIfNull(booking);
             _context.Bookings.Update(booking);
-            await _context.SaveChangesAsync();
             return booking;
         }
 
@@ -47,7 +45,6 @@ namespace EventApi.Application.Bookings
         {
             ArgumentNullException.ThrowIfNull(booking);
             _context.Bookings.Remove(booking);
-            await _context.SaveChangesAsync();
         }
     }
 }

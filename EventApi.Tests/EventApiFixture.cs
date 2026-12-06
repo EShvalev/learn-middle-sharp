@@ -1,13 +1,11 @@
 ﻿using EventApi.Application;
 using EventApi.Application.Bookings;
 using EventApi.Application.Events;
-using EventApi.DataAсcess;
-using EventApi.Models.Events;
+using EventApi.DataAccess;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using System.Text;
 
 namespace EventApi.Tests
@@ -17,6 +15,9 @@ namespace EventApi.Tests
 
     public class EventApiFixture : IDisposable
     {
+        private readonly string connectionString;
+        private readonly SqliteConnection connection;
+        private readonly DbContextOptions<AppDbContext> options;
         public ServiceProvider serviceProvider { get; set; }
 
         public Guid zeroGuid = Guid.Parse("00000000-0000-0000-0000-000000000000");
@@ -42,20 +43,42 @@ namespace EventApi.Tests
         public EventApiFixture()
         {
             // Регистрируем коллекцию сервисов
+            var services = new ServiceCollection();
+
+            // Добавляем логирование в консоль
             Console.OutputEncoding = Encoding.UTF8;
-            var services = new ServiceCollection().AddLogging(builder =>
+            services.AddLogging(builder =>
             {
                 builder.AddConsole(); // Добавляем вывод в консоль
                 builder.SetMinimumLevel(LogLevel.Information); // Минимальный уровень
             });
 
-            // БД контекст (отдельная БД для каждого тестового класса, обеспечивается уникальным именем)
-            var dbName = Guid.NewGuid().ToString();
+            // Для юнит тестов используем SqlLite (версия "в памяти"), инициализируем ее соединение и контекст
+            var dbName = $"TestDb_{Guid.NewGuid():N}";
+            connectionString = $"DataSource={dbName};Mode=Memory;Cache=Shared;Default Timeout=30";
+            connection = new SqliteConnection(connectionString);
+            //connection = new SqliteConnection("DataSource=:memory:");
+            connection.Open();
+
+            options = new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite(connection)
+                .Options;
             services.AddDbContext<AppDbContext>(options =>
-                options.UseInMemoryDatabase(dbName));
+                options
+                .UseSqlite(connectionString)
+                .AddInterceptors(new SqliteLowerFunctionInterceptor())); // Для корректной работы с кириллицей в SqlLite
+
+            // 06.12.2026: отказался от EF.InMemory провадера в пользу SqlLite, т.к. последний это полноценная БД и умеет работать с транзакциями + транслирует больше методов 
+            // (например, )
+            //// БД контекст (отдельная БД для каждого тестового класса, обеспечивается уникальным именем)
+            //var dbName = Guid.NewGuid().ToString();
+            //services.AddDbContext<AppDbContext>(options => options
+            //    .UseInMemoryDatabase(dbName)
+            //    .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
 
             // Собственные сервисы, взаимодействие которых тестируем
             services.AddSingleton<IKeyedLockManager, KeyedLockManager>();
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IEventRepository, EventRepository>();
             services.AddScoped<IBookingRepository, BookingRepository>();
             services.AddScoped<IEventService, EventService>();
@@ -65,22 +88,37 @@ namespace EventApi.Tests
             // Создаем сервис провайдер
             serviceProvider = services.BuildServiceProvider();
 
-            // Запрашиваем EventService для создания тестовой коллекции событий
-            var eventService = serviceProvider.GetRequiredService<IEventService>();
-            // Предзаполним список события в сервисе для тестирования выборок и пагинаций
-            InitEvents(eventService);
-
-            // Ищем Id выбранных события для тестов, когда событие должно быть для штатного выполнения (testEventGuid),
-            // и для тестов на удаление события или связанные действия если событие удалено (testEventGuidToDelete).
-            testEventGuid = GetEventIdByTitle(eventService, "Романтический джаз");
-            testEventGuidToDelete = GetEventIdByTitle(eventService, "Джем-сэшн");
-
+            // Инициализируем схему БД и заполняем тестовую коллеекцию событий
+            ResetAndSeed();
+            
             Console.WriteLine("EventApiFixture() constructor called.");
         }
 
         public void Dispose()
         {
             serviceProvider.Dispose();
+            connection.Dispose();
+        }
+
+        public AppDbContext CreateContext() => new(options);
+
+        public void ResetAndSeed()
+        {
+            using var scope = serviceProvider.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            context.Database.EnsureDeleted();
+            context.Database.EnsureCreated();
+
+            // Запрашиваем EventService
+            var eventService = scope.ServiceProvider.GetRequiredService<IEventService>();
+            // Заполняем тестовую коллекцию событий (используется в тестах пагинации и фильтрации событий + отдельные события в ряде других тестов)
+            InitEvents(eventService);
+
+            // Сохраняем Id выбранных события для тестов, когда событие должно быть для штатного выполнения (testEventGuid),
+            // и для тестов на удаление события или связанные действия если событие удалено (testEventGuidToDelete).
+            testEventGuid = GetEventIdByTitle(eventService, "Романтический джаз");
+            testEventGuidToDelete = GetEventIdByTitle(eventService, "Джем-сэшн");
         }
 
         private void InitEvents(IEventService eventService)

@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using EventApi.DataAсcess;
+using EventApi.DataAccess;
 using EventApi.Models.Events;
 
 namespace EventApi.Application.Events
@@ -30,7 +30,7 @@ namespace EventApi.Application.Events
 
             // По замечанию из ревью 2 спринта, не применяем этот фильтр также если строка пустая
             if (!string.IsNullOrEmpty(title))
-                query = query.Where(e => e.Title.Contains(title, StringComparison.OrdinalIgnoreCase));
+                query = query.Where(e => e.Title.ToLower().Contains(title.ToLower()));
 
             if (from.HasValue)
                 query = query.Where(e => e.StartAt >= from.Value);
@@ -54,7 +54,6 @@ namespace EventApi.Application.Events
         {
             ArgumentNullException.ThrowIfNull(evnt);
             await _context.Events.AddAsync(evnt, ct);
-            await _context.SaveChangesAsync();
             return evnt;
         }
 
@@ -62,7 +61,6 @@ namespace EventApi.Application.Events
         {
             ArgumentNullException.ThrowIfNull(evnt);
             _context.Events.Update(evnt);
-            await _context.SaveChangesAsync();
             return evnt;
         }
 
@@ -70,7 +68,30 @@ namespace EventApi.Application.Events
         {
             ArgumentNullException.ThrowIfNull(evnt);
             _context.Events.Remove(evnt);
-            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> TryReserveSeatsAsync(Event evnt, int count = 1, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(evnt);
+
+            var updatedRows = await _context.Events
+            .Where(e => e.Id == evnt.Id && e.AvailableSeats >= count)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.AvailableSeats, e => e.AvailableSeats - count),
+                ct);
+            return updatedRows > 0;
+        }
+
+        public async Task<bool> TryReleaseSeatsAsync(Event evnt, int count = 1, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(evnt);
+
+            var updatedRows = await _context.Events
+            .Where(e => e.Id == evnt.Id && e.AvailableSeats + count <= e.TotalSeats)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.AvailableSeats, e => e.AvailableSeats + count),
+                ct);
+            return updatedRows > 0;
         }
     }
 }

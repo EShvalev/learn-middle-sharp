@@ -1,8 +1,6 @@
 ﻿using EventApi.Application.Events;
-using EventApi.DataAсcess;
 using EventApi.Models.Bookings;
 using EventApi.Models.Events;
-using Microsoft.EntityFrameworkCore;
 
 namespace EventApi.Application.Bookings
 {
@@ -83,31 +81,31 @@ namespace EventApi.Application.Bookings
             await Task.Delay(_processingDelay, ct);
 
             await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
-            using var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var bookingService = scope.ServiceProvider.GetRequiredService<IBookingService>();
             var bookingRepo = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
             var eventRepo = scope.ServiceProvider.GetRequiredService<IEventRepository>();
 
             var booking = await bookingRepo.GetByIdAsync(bookingId, ct);
-            if (booking == null)
+
+            // Если бронь не найдена или уже не в начальном статусе, завершаем обработку.
+            if (booking == null || booking.Status != BookingStatus.Pending)
                 return;
 
-            Event? evnt = await context.Events.FirstOrDefaultAsync(e => e.Id == booking.EventId, ct);
+            Event? evnt = await eventRepo.GetByIdAsync(booking.EventId, ct);
 
-            // Блокировка здесь больше не нужна, т.к. каждая задача теперь работает со своим Scope.
+            // Блокировка здесь больше не нужна, т.к. перенесена на уровень сервиса.
             //using (await _lockManager.AcquireEventLockAsync(booking.EventId, ct))
             {
                 try
                 {
                     if (evnt == null)
                     {
-                        booking.Reject();
-                        await bookingRepo.UpdateAsync(booking, ct);
+                        await bookingService.RejectBookingAsync(booking.Id, ct);
                         _logger.LogWarning("[{Timestamp}]: Событие {EventId} не найдено, бронирование {BookingId} отклонено.", DateTime.Now, booking.EventId, booking.Id);
                     }
                     else
                     {
-                        booking.Confirm();
-                        await bookingRepo.UpdateAsync(booking, ct);
+                        await bookingService.ConfirmBookingAsync(booking.Id, ct);
                         _logger.LogInformation("[{Timestamp}]: Бронирование {BookingId} подтверждено.", DateTime.Now, booking.Id);
                     }
                 }
@@ -121,15 +119,7 @@ namespace EventApi.Application.Bookings
                     {
                         if (booking.Status != BookingStatus.Rejected)
                         {
-                            booking.Reject();
-                            await bookingRepo.UpdateAsync(booking, ct);
-
-                            if (evnt != null)
-                            {
-                                evnt.ReleaseSeats();
-                                await eventRepo.UpdateAsync(evnt, ct);
-                            }
-
+                            await bookingService.RejectBookingAsync(booking.Id, ct);
                             _logger.LogError(ex, "При обработке бронирования {BookingId} произошла ошибка, бронирование отклонено.", booking.Id);
                         }
                     }

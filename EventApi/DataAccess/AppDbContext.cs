@@ -2,7 +2,7 @@
 using EventApi.Models.Events;
 using Microsoft.EntityFrameworkCore;
 
-namespace EventApi.DataAсcess
+namespace EventApi.DataAccess
 {
     public sealed class AppDbContext : DbContext
     {

@@ -11,5 +11,7 @@ namespace EventApi.Application.Events
         public Task<Event> CreateAsync(Event evnt, CancellationToken ct = default);
         public Task<Event> UpdateAsync(Event evnt, CancellationToken ct = default);
         public Task DeleteAsync(Event evnt, CancellationToken ct = default);
+        public Task<bool> TryReserveSeatsAsync(Event evnt, int count = 1, CancellationToken ct = default);
+        public Task<bool> TryReleaseSeatsAsync(Event evnt, int count = 1, CancellationToken ct = default);
     }
 }
