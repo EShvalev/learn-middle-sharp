@@ -1,5 +1,4 @@
 ﻿using EventApi.Application.Bookings;
-using EventApi.Application.Events;
 using EventApi.Application.Exceptions;
 using EventApi.DataAccess;
 using EventApi.Models.Bookings;

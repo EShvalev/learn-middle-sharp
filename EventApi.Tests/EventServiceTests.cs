@@ -63,12 +63,12 @@ namespace EventApi.Tests
         public async Task CreateEvent_OneEvent_ReturnsId()
         {
             // Arrange
-            var createEvent = new CreateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
-                EndAt = Convert.ToDateTime("2026-07-05"), 
+            var createEvent = new CreateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
+                EndAt = Convert.ToDateTime("2026-07-05"),
                 TotalSeats = 200
             };
 
@@ -83,12 +83,12 @@ namespace EventApi.Tests
         public async Task CreateEvent_IfTitleIsNull_ThrowsValidationException()
         {
             // Arrange
-            var createEvent = new CreateEventDto() 
-            { 
-                Title = null, 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
-                EndAt = Convert.ToDateTime("2026-07-05"), 
+            var createEvent = new CreateEventDto()
+            {
+                Title = null,
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
+                EndAt = Convert.ToDateTime("2026-07-05"),
                 TotalSeats = 200
             };
 
@@ -103,13 +103,13 @@ namespace EventApi.Tests
         public async Task CreateEvent_IfTitleIsEmpty_ThrowsValidationException()
         {
             // Arrange
-            var createEvent = new CreateEventDto() 
-            { 
-                Title = "   ", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
-                EndAt = Convert.ToDateTime("2026-07-05"), 
-                TotalSeats = 200 
+            var createEvent = new CreateEventDto()
+            {
+                Title = "   ",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
+                EndAt = Convert.ToDateTime("2026-07-05"),
+                TotalSeats = 200
             };
 
             // Act
@@ -123,12 +123,12 @@ namespace EventApi.Tests
         public async Task CreateEvent_IfStartAtIsNull_ThrowsValidationException()
         {
             // Arrange
-            var createEvent = new CreateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = null, 
-                EndAt = Convert.ToDateTime("2026-07-05"), 
+            var createEvent = new CreateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = null,
+                EndAt = Convert.ToDateTime("2026-07-05"),
                 TotalSeats = 200
             };
 
@@ -143,12 +143,12 @@ namespace EventApi.Tests
         public async Task CreateEvent_IfEndAtIsNull_ThrowsValidationException()
         {
             // Arrange
-            var createEvent = new CreateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
-                EndAt = null, 
+            var createEvent = new CreateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
+                EndAt = null,
                 TotalSeats = 200
             };
 
@@ -163,12 +163,12 @@ namespace EventApi.Tests
         public async Task CreateEvent_IfEndAtBeforeStartAt_ThrowsValidationException()
         {
             // Arrange
-            var createEvent = new CreateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-05"), 
-                EndAt = Convert.ToDateTime("2026-07-02"), 
+            var createEvent = new CreateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-05"),
+                EndAt = Convert.ToDateTime("2026-07-02"),
                 TotalSeats = 200
             };
 
@@ -184,11 +184,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var id = _testGuid;
-            var updateEvent = new UpdateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
+            var updateEvent = new UpdateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
                 EndAt = Convert.ToDateTime("2026-07-05")
             };
 
@@ -208,11 +208,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var id = _zeroGuid;
-            var updateEvent = new UpdateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
+            var updateEvent = new UpdateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
                 EndAt = Convert.ToDateTime("2026-07-05")
             };
 
@@ -225,11 +225,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var id = _testGuid;
-            var updateEvent = new UpdateEventDto() 
-            { 
-                Title = null, 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
+            var updateEvent = new UpdateEventDto()
+            {
+                Title = null,
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
                 EndAt = Convert.ToDateTime("2026-07-05")
             };
 
@@ -245,11 +245,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var id = _testGuid;
-            var updateEvent = new UpdateEventDto() 
-            { 
-                Title = "    ", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
+            var updateEvent = new UpdateEventDto()
+            {
+                Title = "    ",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
                 EndAt = Convert.ToDateTime("2026-07-05")
             };
 
@@ -265,11 +265,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var id = _testGuid;
-            var updateEvent = new UpdateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = null, 
+            var updateEvent = new UpdateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = null,
                 EndAt = Convert.ToDateTime("2026-07-02")
             };
 
@@ -285,11 +285,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var id = _testGuid;
-            var updateEvent = new UpdateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-02"), 
+            var updateEvent = new UpdateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-02"),
                 EndAt = null
             };
 
@@ -305,11 +305,11 @@ namespace EventApi.Tests
         {
             // Arrange
             var id = _testGuid;
-            var updateEvent = new UpdateEventDto() 
-            { 
-                Title = "Свинг белой ночи", 
-                Description = "Ежегодный джазовый фестиваль в СПб", 
-                StartAt = Convert.ToDateTime("2026-07-05"), 
+            var updateEvent = new UpdateEventDto()
+            {
+                Title = "Свинг белой ночи",
+                Description = "Ежегодный джазовый фестиваль в СПб",
+                StartAt = Convert.ToDateTime("2026-07-05"),
                 EndAt = Convert.ToDateTime("2026-07-02")
             };
 

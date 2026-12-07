@@ -90,7 +90,7 @@ namespace EventApi.Tests
 
             // Инициализируем схему БД и заполняем тестовую коллеекцию событий
             ResetAndSeed();
-            
+
             Console.WriteLine("EventApiFixture() constructor called.");
         }
 

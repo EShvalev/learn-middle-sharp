@@ -142,7 +142,7 @@ namespace EventApi.Tests
         }
 
         [Fact]
-        public async Task GetBookingById_NotExistingId_ThrowsBookingNotFoundExeption()
+        public async Task GetBookingById_NotExistingId_ThrowsBookingNotFoundException()
         {
             // Arrange
             var id = _zeroGuid;
@@ -155,7 +155,7 @@ namespace EventApi.Tests
         }
 
         [Fact]
-        public async Task CreateBooking_NotExistingEvent_ThrowsEventNotFoundExeption()
+        public async Task CreateBooking_NotExistingEvent_ThrowsEventNotFoundException()
         {
             // Arrange
             var eventId = _zeroGuid;
@@ -168,7 +168,7 @@ namespace EventApi.Tests
         }
 
         [Fact]
-        public async Task CreateBooking_AfterDeletingEvent_ThrowsEventNotFoundExeption()
+        public async Task CreateBooking_AfterDeletingEvent_ThrowsEventNotFoundException()
         {
             // Arrange
             var eventId = _testGuidToDelete;

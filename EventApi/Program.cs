@@ -48,8 +48,7 @@ public class Program
 
         builder.Services.AddAuthorization();
 
-        //builder.Services.AddSwaggerGen();
-        builder.Services.AddOpenApi();
+        builder.Services.AddOpenApi(); //вместо AddSwaggerGen();
 
         // Регистрируем свои сервисы
         builder.Services.AddSingleton<IKeyedLockManager, KeyedLockManager>();
@@ -67,10 +66,10 @@ public class Program
         builder.Services.AddDbContext<AppDbContext>(options =>
             {
                 options
-                .UseNpgsql(connectionString)
-                .UseSnakeCaseNamingConvention()
-                //.LogTo(Console.WriteLine, new[] { DbLoggerCategory.Database.Command.Name })
-                ;
+                    .UseNpgsql(connectionString)
+                    .UseSnakeCaseNamingConvention()
+                    //.LogTo(Console.WriteLine, new[] { DbLoggerCategory.Database.Command.Name })
+                    ;
 
                 if (builder.Environment.IsDevelopment())
                 {
@@ -88,9 +87,7 @@ public class Program
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
-            //app.UseSwagger();
-            //app.UseSwaggerUI();
-            app.MapOpenApi();
+            app.MapOpenApi(); //вместо UseSwagger();
             app.UseSwaggerUI(c => c.SwaggerEndpoint("/openapi/v1.json", "Open Api V1"));
         }
 
@@ -101,13 +98,9 @@ public class Program
             {
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 db.Database.Migrate();
+                // 03.12.2026: убрал EnsureCreated, теперь БД создается через миграции.
+                // db.Database.EnsureCreated();
             }
-            // 03.12.2026: убрал EnsureCreated, теперь БД создается через миграции.
-            //using (var scope = app.Services.CreateScope())
-            //{
-            //    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            //    db.Database.EnsureCreated();
-            //}
         }
         catch (Exception ex)
         {

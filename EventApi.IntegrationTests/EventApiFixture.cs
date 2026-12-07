@@ -15,11 +15,11 @@ namespace EventApi.IntegrationTests
     public class EventApiFixture : IAsyncLifetime
     {
         // Создаем БД в контейнере PostgreSQL
-        private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .Build();
+        private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
+            .WithDatabase("test_db") // чтобы не было конфликта с БД по умолчанию postgres при выполнении EnsureDeletedAsync()
+            .Build();
 
-        public ServiceProvider serviceProvider { get; set; }
+        public ServiceProvider serviceProvider { get; set; } = null!;
 
         public Guid zeroGuid = Guid.Parse("00000000-0000-0000-0000-000000000000");
         public Guid testEventGuid { get; set; }
@@ -120,8 +120,10 @@ namespace EventApi.IntegrationTests
         public async Task ResetDatabaseAsync()
         {
             await using var context = CreateContext();
-            await context.Database.ExecuteSqlRawAsync(
-                "TRUNCATE TABLE events, bookings RESTART IDENTITY CASCADE");
+            await context.Database.EnsureDeletedAsync(); // без WithDatabase() в PostgreSqlContainer приводит к ошибке "cannot drop database"
+            await context.Database.MigrateAsync();
+            //await context.Database.ExecuteSqlRawAsync(
+            //    "TRUNCATE TABLE events, bookings RESTART IDENTITY CASCADE");
         }
 
         public static DateTime ToUtcDateTime(string dateTime) => DateTimeOffset.Parse(dateTime).UtcDateTime;

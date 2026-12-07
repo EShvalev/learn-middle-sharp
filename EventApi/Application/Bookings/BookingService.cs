@@ -12,9 +12,6 @@ namespace EventApi.Application.Bookings
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<BookingService> _logger;
 
-        // По замечанию ревью спринта 4 сделал _bookingLock статическим, чтобы при scoped регистрации сервиса вызовы из разных инстансов разделяли один и тот же локер
-        // 19.11.2026: по замечанию из ревью спринта 4 заменил статический lock на синглтон объект IKeyedLockManager
-
         public BookingService(
             IEventRepository eventRepository,
             IBookingRepository bookingRepository,
@@ -41,14 +38,12 @@ namespace EventApi.Application.Bookings
                 if (evnt == null)
                     throw new NotFoundException($"Событие {eventId} не найдено. Бронирование по нему не создано.");
 
-                //if (!evnt.TryReserveSeats())
                 var isReserved = await _eventRepository.TryReserveSeatsAsync(evnt, 1, ct);
                 if (!isReserved)
                     throw new NoAvailableSeatsException("Недостаточно свободных мест для этого бронирования");
 
                 booking = Booking.Create(eventId);
                 await _bookingRepository.CreateAsync(booking, ct);
-                //await _eventRepository.UpdateAsync(evnt, ct);
 
                 await _unitOfWork.SaveChangesAsync(ct);
                 await _unitOfWork.CommitTransactionAsync(ct);
@@ -70,7 +65,6 @@ namespace EventApi.Application.Bookings
                 throw new NotFoundException($"Бронирование {id} не найдено.");
 
             booking.Confirm();
-            //await _bookingRepository.UpdateAsync(booking, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
 
@@ -93,9 +87,6 @@ namespace EventApi.Application.Bookings
                 var evnt = await _eventRepository.GetByIdAsync(booking.EventId, ct);
                 if (evnt != null)
                     await _eventRepository.TryReleaseSeatsAsync(evnt, 1, ct);
-
-                //await _bookingRepository.UpdateAsync(booking, ct);
-                //await _eventRepository.UpdateAsync(evnt, ct);
 
                 await _unitOfWork.SaveChangesAsync(ct);
                 await _unitOfWork.CommitTransactionAsync(ct);

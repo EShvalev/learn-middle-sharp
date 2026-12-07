@@ -1,11 +1,9 @@
-﻿using Docker.DotNet.Models;
-using EventApi.Application.Bookings;
+﻿using EventApi.Application.Bookings;
 using EventApi.Application.Events;
 using EventApi.Application.Exceptions;
 using EventApi.DataAccess;
 using EventApi.Models.Bookings;
 using EventApi.Models.Events;
-//using EventApi.Tests;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Collections.Concurrent;
@@ -18,14 +16,9 @@ namespace EventApi.IntegrationTests
         private readonly IServiceProvider _serviceProvider;
         private readonly IBookingService _bookingService;
         private readonly IEventService _eventService;
-        private readonly IEventRepository _eventRepo;
-        private readonly IUnitOfWork _unitOfWork;
         private readonly IHostedService _bookingProcessingService;
         private readonly IServiceScope _scope;
-        private readonly AppDbContext _dbContext;
-        private readonly Guid _zeroGuid;
         private readonly Guid _testGuid;
-        private readonly Guid _testGuidToDelete;
 
         public BookingConcurrencyTests(EventApiFixture fixture)
         {
@@ -38,15 +31,10 @@ namespace EventApi.IntegrationTests
                 .First();
 
             _scope = _serviceProvider.CreateScope();
-            _dbContext = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            _eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
             _eventService = _scope.ServiceProvider.GetRequiredService<IEventService>();
             _bookingService = _scope.ServiceProvider.GetRequiredService<IBookingService>();
-            _unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-            _zeroGuid = fixture.zeroGuid;
             _testGuid = fixture.testEventGuid;
-            _testGuidToDelete = fixture.testEventGuidToDelete;
         }
 
         public void Dispose()
@@ -76,8 +64,12 @@ namespace EventApi.IntegrationTests
         public async Task CreateBooking_AfterProcessingByBPS_ReturnsCorrectState()
         {
             // Arrange
-            //await _fixture.ResetDatabaseAsync();
-            var evnt = await _eventService.GetEventByIdAsync(_testGuid);
+            await _fixture.ResetDatabaseAsync();
+            var eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
+            var unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+            var evnt = await CreateTestEvent(eventRepo, unitOfWork, totalSeats: 20);
+
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20)); // предельное время цикла, чтобы не зависал бескоонечно если что не так
             using var taskBPS = _bookingProcessingService.StartAsync(cts.Token);
 
@@ -114,7 +106,7 @@ namespace EventApi.IntegrationTests
         public async Task CreateConcurrentBookings_ExistingEvent_ReturnsCorrectSuccessCountAndExceptionCount()
         {
             // Arrange
-            //await _fixture.ResetDatabaseAsync();
+            await _fixture.ResetDatabaseAsync();
             await using var context = _fixture.CreateContext();
             var eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
             var unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -150,7 +142,7 @@ namespace EventApi.IntegrationTests
         public async Task CreateConcurrentBookings_ExistingEvent_ReturnsCorrectUniqueIdsCount()
         {
             // Arrange
-            //await _fixture.ResetDatabaseAsync();
+            await _fixture.ResetDatabaseAsync();
             await using var context = _fixture.CreateContext();
             var eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
             var unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
