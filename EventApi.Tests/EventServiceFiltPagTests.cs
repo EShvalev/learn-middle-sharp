@@ -25,11 +25,13 @@ namespace EventApi.Tests
             {
                 "Романтический джаз",
                 "Джазовые портреты вокалистов",
-                "Лэтин джаз",
+                "Джазовые портреты вокалистов",
+                "Весь этот джаз",
                 "Традиционный джаз и свинг",
                 "Губная гармоника в джазе",
             };
             var notExpectedTitle = "Сказки Чижика";
+            var expectedCount = expectedTitles.Count();
 
             // Act
             var result = await _eventService.GetEventsAsync(titleFilter, null, null, 1, pageSize);
@@ -37,6 +39,7 @@ namespace EventApi.Tests
             // Assert
             Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
             Assert.DoesNotContain(notExpectedTitle, result.Items.Select(e => e.Title));
+            Assert.Equal(expectedCount, result.TotalCount);
         }
 
         [Fact]
@@ -53,6 +56,7 @@ namespace EventApi.Tests
                 "Лэтин джаз",
             };
             var notExpectedTitle = "Петербургские мотивы";
+            var expectedCount = expectedTitles.Count();
 
             // Act
             var result = await _eventService.GetEventsAsync(null, startSince, endTill, 1, pageSize);
@@ -60,6 +64,7 @@ namespace EventApi.Tests
             // Assert
             Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
             Assert.DoesNotContain(notExpectedTitle, result.Items.Select(e => e.Title));
+            Assert.Equal(expectedCount, result.TotalCount);
         }
 
         [Fact]
@@ -76,6 +81,7 @@ namespace EventApi.Tests
                 "Лэтин джаз",
             };
             var notExpectedTitle = "Джем-сэшн";
+            var expectedCount = expectedTitles.Count();
 
             // Act
             var result = await _eventService.GetEventsAsync(titleFilter, startSince, endTill, 1, pageSize);
@@ -83,6 +89,7 @@ namespace EventApi.Tests
             // Assert
             Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
             Assert.DoesNotContain(notExpectedTitle, result.Items.Select(e => e.Title));
+            Assert.Equal(expectedCount, result.TotalCount);
         }
 
         [Fact]
@@ -98,7 +105,7 @@ namespace EventApi.Tests
             var result = await _eventService.GetEventsAsync(null, startSince, endTill, 1, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, result.Items.Length);
+            Assert.Equal(expectedCount, result.TotalCount);
         }
 
         // Параметры фильтрации и пагинации (title, from, to, page, pageSize) + ожидаемое количество событий в выборке (expectedCount)
@@ -125,7 +132,7 @@ namespace EventApi.Tests
             var result = await _eventService.GetEventsAsync(title, from, to, page, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, result.Items.Count());
+            Assert.Equal(expectedCount, result.TotalCount);
         }
 
         [Theory(DisplayName = "Тестирование пагинации: проверка количества событий на последней странице при разных pageSize.")]
@@ -149,7 +156,7 @@ namespace EventApi.Tests
             var result = await _eventService.GetEventsAsync(null, null, null, lastPage, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, result.Items.Count());
+            Assert.Equal(expectedCount, result.TotalCount);
         }
     }
 }

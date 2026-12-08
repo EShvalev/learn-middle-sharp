@@ -77,7 +77,6 @@ namespace EventApi.Tests
             //    .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
 
             // Собственные сервисы, взаимодействие которых тестируем
-            services.AddSingleton<IKeyedLockManager, KeyedLockManager>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IEventRepository, EventRepository>();
             services.AddScoped<IBookingRepository, BookingRepository>();

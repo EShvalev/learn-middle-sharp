@@ -51,7 +51,6 @@ public class Program
         builder.Services.AddOpenApi(); //вместо AddSwaggerGen();
 
         // Регистрируем свои сервисы
-        builder.Services.AddSingleton<IKeyedLockManager, KeyedLockManager>();
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
         builder.Services.AddScoped<IEventRepository, EventRepository>();
         builder.Services.AddScoped<IBookingRepository, BookingRepository>();
@@ -98,8 +97,6 @@ public class Program
             {
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 db.Database.Migrate();
-                // 03.12.2026: убрал EnsureCreated, теперь БД создается через миграции.
-                // db.Database.EnsureCreated();
             }
         }
         catch (Exception ex)

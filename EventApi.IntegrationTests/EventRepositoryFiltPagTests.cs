@@ -3,14 +3,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EventApi.IntegrationTests
 {
-    public class EventRepositoryFiltPagTests : IClassFixture<EventApiFixture>
+    [Collection("GlobalCollection")]
+    public class EventRepositoryFiltPagTests
     {
+        private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
         private readonly IEventRepository _eventRepo;
         private readonly int _VeryLongPageSize = 1000000;
 
         public EventRepositoryFiltPagTests(EventApiFixture fixture)
         {
+            _fixture = fixture;
             _serviceProvider = fixture.serviceProvider;
             _eventRepo = _serviceProvider.GetRequiredService<IEventRepository>();
         }
@@ -21,12 +24,15 @@ namespace EventApi.IntegrationTests
         public async Task GetEvents_FiltredByTitle_ReturnsExpectedTitles()
         {
             // Arrange
+            await _fixture.ResetDatabaseAsync();
+            
             var pageSize = _VeryLongPageSize; // заведомо большой размер страницы, чтобы пагинация не применялась
             var titleFilter = "джаз";
             var expectedTitles = new[]
             {
                 "Романтический джаз",
                 "Джазовые портреты вокалистов",
+                "Весь этот джаз",
                 "Лэтин джаз",
                 "Традиционный джаз и свинг",
                 "Губная гармоника в джазе",
@@ -45,6 +51,8 @@ namespace EventApi.IntegrationTests
         public async Task GetEvents_FiltredByDates_ReturnsExpectedTitles()
         {
             // Arrange
+            await _fixture.ResetDatabaseAsync();
+
             var pageSize = 1000000; // заведомо большой размер страницы, чтобы пагинация не применялась
             var startSince = ToUtcDateTime("2026-10-12T00:00+03");
             var endTill = ToUtcDateTime("2026-10-22T23:59+03");
@@ -68,6 +76,8 @@ namespace EventApi.IntegrationTests
         public async Task GetEvents_FiltredByTitleAndDates_ReturnsExpectedTitles()
         {
             // Arrange
+            await _fixture.ResetDatabaseAsync();
+
             var pageSize = _VeryLongPageSize; // заведомо большой размер страницы, чтобы пагинация не применялась
             var titleFilter = "джаз";
             var startSince = ToUtcDateTime("2026-10-12T00:00+03");
@@ -91,6 +101,8 @@ namespace EventApi.IntegrationTests
         public async Task GetEvents_FiltredByDatesWhenIntervalIsEmpty_ReturnsNoEvents()
         {
             // Arrange
+            await _fixture.ResetDatabaseAsync();
+
             var pageSize = _VeryLongPageSize; // заведомо большой размер страницы, чтобы пагинация не применялась
             var startSince = ToUtcDateTime("2026-10-22T00:00+03");
             var endTill = ToUtcDateTime("2026-10-12T23:59+03");
@@ -122,6 +134,7 @@ namespace EventApi.IntegrationTests
         public async Task GetEvents_BoundaryComplexCheck_ReturnsInline(string? title, DateTime? from, DateTime? to, int page, int pageSize, int expectedCount)
         {
             // Arrange
+            await _fixture.ResetDatabaseAsync();
 
             // Act
             var items = await _eventRepo.GetByFiltersAsync(title, from, to, page, pageSize);
@@ -146,6 +159,7 @@ namespace EventApi.IntegrationTests
         public async Task GetEvents_WhenUsePagination_ReturnsCorrectLastPageEventsCount(int lastPage, int pageSize, int expectedCount)
         {
             // Arrange
+            await _fixture.ResetDatabaseAsync();
 
             // Act
             var items = await _eventRepo.GetByFiltersAsync(null, null, null, lastPage, pageSize);

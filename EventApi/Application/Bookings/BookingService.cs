@@ -31,7 +31,6 @@ namespace EventApi.Application.Bookings
 
             // Заменил lock на транзакцию
             await _unitOfWork.BeginTransactionAsync(ct);
-            //using (await _lockManager.AcquireEventLockAsync(eventId, ct))
             try
             {
                 var evnt = await _eventRepository.GetByIdAsync(eventId, ct);
@@ -54,7 +53,7 @@ namespace EventApi.Application.Bookings
                 throw;
             }
 
-            _logger.LogInformation("Создано бронирование {0} на событие {1}.", booking.Id, booking.EventId);
+            _logger.LogInformation("Создано бронирование {BookingId} на событие {EventId}.", booking.Id, booking.EventId);
             return new BookingDto(booking);
         }
 
@@ -79,7 +78,6 @@ namespace EventApi.Application.Bookings
 
             // Заменил lock на транзакцию
             await _unitOfWork.BeginTransactionAsync(ct);
-            //using (await _lockManager.AcquireEventLockAsync(booking.EventId, ct))
             try
             {
                 booking.Reject();

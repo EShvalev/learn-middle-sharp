@@ -1,14 +1,11 @@
-﻿using EventApi.DataAccess;
+﻿using EventApi.Application.Bookings;
 using EventApi.Models.Bookings;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Concurrent;
 
-namespace EventApi.Application.Bookings
+namespace EventApi.DataAccess
 {
     public class BookingRepository : IBookingRepository
     {
-        private readonly ConcurrentDictionary<Guid, Booking> _bookings = new ConcurrentDictionary<Guid, Booking>();
-
         private readonly AppDbContext _context;
 
         public BookingRepository(AppDbContext context)
@@ -20,6 +17,13 @@ namespace EventApi.Application.Bookings
             await _context.Bookings
                 .AsNoTracking()
                 .AsQueryable()
+                .ToListAsync();
+
+        public async Task<List<Booking>> GetByStatusAsync(BookingStatus status, CancellationToken ct = default) =>
+            await _context.Bookings
+                .AsNoTracking()
+                .AsQueryable()
+                .Where(b => b.Status == status)
                 .ToListAsync();
 
         public async Task<Booking?> GetByIdAsync(Guid id, CancellationToken ct = default)

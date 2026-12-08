@@ -9,8 +9,8 @@ using Testcontainers.PostgreSql;
 
 namespace EventApi.IntegrationTests
 {
-    //[CollectionDefinition("GlobalCollection")]
-    //public class GlobalCollection : ICollectionFixture<EventApiFixture> { }
+    [CollectionDefinition("GlobalCollection")]
+    public class GlobalCollection : ICollectionFixture<EventApiFixture> { }
 
     public class EventApiFixture : IAsyncLifetime
     {
@@ -81,16 +81,6 @@ namespace EventApi.IntegrationTests
             await using var scope = serviceProvider.CreateAsyncScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await dbContext.Database.MigrateAsync();
-
-            // Запрашиваем EventService для создания тестовой коллекции событий
-            var eventService = scope.ServiceProvider.GetRequiredService<IEventService>();
-            // Предзаполним список события в сервисе для тестирования выборок и пагинаций
-            await InitEventsAsync(eventService);
-
-            // Ищем Id выбранных события для тестов, когда событие должно быть для штатного выполнения (testEventGuid),
-            // и для тестов на удаление события или связанные действия если событие удалено (testEventGuidToDelete).
-            testEventGuid = await GetEventIdByTitleAsync(eventService, "Романтический джаз");
-            testEventGuidToDelete = await GetEventIdByTitleAsync(eventService, "Джем-сэшн");
         }
 
         public async Task DisposeAsync()
@@ -107,7 +97,6 @@ namespace EventApi.IntegrationTests
                 .Options;
 
             var context = new AppDbContext(options);
-            context.Database.EnsureCreated();
             return context;
         }
 
@@ -119,11 +108,21 @@ namespace EventApi.IntegrationTests
 
         public async Task ResetDatabaseAsync()
         {
-            await using var context = CreateContext();
-            await context.Database.EnsureDeletedAsync(); // без WithDatabase() в PostgreSqlContainer приводит к ошибке "cannot drop database"
-            await context.Database.MigrateAsync();
+            await using var context = CreateScopedContext();
+            await context.Context.Database.EnsureDeletedAsync(); // без WithDatabase() в PostgreSqlContainer приводит к ошибке "cannot drop database"
+            await context.Context.Database.MigrateAsync();
             //await context.Database.ExecuteSqlRawAsync(
             //    "TRUNCATE TABLE events, bookings RESTART IDENTITY CASCADE");
+
+            // Запрашиваем EventService для создания тестовой коллекции событий
+            var eventService = context.Scope.ServiceProvider.GetRequiredService<IEventService>();
+            // Предзаполним список события в сервисе для тестирования выборок и пагинаций
+            await InitEventsAsync(eventService);
+
+            // Ищем Id выбранных события для тестов, когда событие должно быть для штатного выполнения (testEventGuid),
+            // и для тестов на удаление события или связанные действия если событие удалено (testEventGuidToDelete).
+            testEventGuid = await GetEventIdByTitleAsync(eventService, "Романтический джаз");
+            testEventGuidToDelete = await GetEventIdByTitleAsync(eventService, "Джем-сэшн");
         }
 
         public static DateTime ToUtcDateTime(string dateTime) => DateTimeOffset.Parse(dateTime).UtcDateTime;

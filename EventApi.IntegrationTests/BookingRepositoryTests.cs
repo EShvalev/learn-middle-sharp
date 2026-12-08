@@ -9,7 +9,8 @@ using Npgsql;
 
 namespace EventApi.IntegrationTests
 {
-    public class BookingRepositoryTests : IClassFixture<EventApiFixture>, IDisposable
+    [Collection("GlobalCollection")]
+    public class BookingRepositoryTests : IDisposable
     {
         private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
@@ -64,7 +65,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var evnt = Event.Create(
                 title: "Тестовое событие",
@@ -95,7 +95,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var evnt = Event.Create(
                 title: "Тестовое событие",
@@ -125,7 +124,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var evnt = Event.Create(
                 title: "Тестовое событие",
@@ -142,10 +140,79 @@ namespace EventApi.IntegrationTests
         }
 
         [Fact]
+        public async Task GetAllBookings_AfterCreateBookings_ReturnsCorrectCount()
+        {
+            await _fixture.ResetDatabaseAsync();
+
+            var evnt = await CreateTestEvent(
+                eventRepo: _eventRepo,
+                unitOfWork: _unitOfWork,
+                title: "Тестовое событие",
+                description: "описание...",
+                startAt: "2026-12-10T12:00+3:00",
+                endAt: "2026-12-10T15:00+3:00",
+                totalSeats: 20
+            );
+            var count = 5;
+            for (int i = 0; i < count; i++)
+                await _bookingRepo.CreateAsync(Booking.Create(evnt.Id));
+            await _unitOfWork.SaveChangesAsync();
+
+            // Act
+            await using var verifyCtx = _fixture.CreateScopedContext();
+            var bookingRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var bookings = await bookingRepo.GetAllAsync();
+
+            // Assert
+            Assert.NotEmpty(bookings);
+            Assert.Equal(count, bookings.Count);
+        }
+
+        [Fact]
+        public async Task GetBookingsByStatus_AfterCreateBookings_ReturnsCorrectCount()
+        {
+            await _fixture.ResetDatabaseAsync();
+
+            var evnt = await CreateTestEvent(
+                eventRepo: _eventRepo,
+                unitOfWork: _unitOfWork,
+                title: "Тестовое событие",
+                description: "описание...",
+                startAt: "2026-12-10T12:00+3:00",
+                endAt: "2026-12-10T15:00+3:00",
+                totalSeats: 20
+            );
+            var count = 10;
+            for (int i = 0; i < count; i++)
+            {
+                var booking = Booking.Create(evnt.Id);
+                if (i % 2 == 0)
+                    booking.Confirm();
+                else
+                    booking.Reject();
+                await _bookingRepo.CreateAsync(booking);
+            }
+            await _unitOfWork.SaveChangesAsync();
+
+            // Act
+            await using var verifyCtx = _fixture.CreateScopedContext();
+            var bookingRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var pending = await bookingRepo.GetByStatusAsync(BookingStatus.Pending);
+            var confirmed = await bookingRepo.GetByStatusAsync(BookingStatus.Confirmed);
+            var rejected = await bookingRepo.GetByStatusAsync(BookingStatus.Rejected);
+
+            // Assert
+            Assert.Empty(pending);
+            Assert.NotEmpty(confirmed);
+            Assert.NotEmpty(rejected);
+            Assert.Equal(count / 2, confirmed.Count);
+            Assert.Equal(count / 2, rejected.Count);
+        }
+
+        [Fact]
         public async Task GetBookingById_AfterCreateBooking_ReturnsCorrectInfo()
         {
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
@@ -185,11 +252,47 @@ namespace EventApi.IntegrationTests
         }
 
         [Fact]
+        public async Task UpdateBooking_ChangeStatus_ReturnsCorrectStatusAfterUpdate()
+        {
+            // Arrange
+            await _fixture.ResetDatabaseAsync();
+
+            var evnt = await CreateTestEvent(
+                eventRepo: _eventRepo,
+                unitOfWork: _unitOfWork,
+                title: "Тестовое событие",
+                description: "описание...",
+                startAt: "2026-12-10T12:00+3:00",
+                endAt: "2026-12-10T15:00+3:00",
+                totalSeats: 20
+            );
+            var booking = Booking.Create(evnt.Id);
+
+            await _bookingRepo.CreateAsync(booking);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Act
+            var statusBeforeUpdate = booking.Status;
+            
+            booking.Confirm();
+            await _bookingRepo.UpdateAsync(booking);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Assert
+            await using var verifyCtx = _fixture.CreateScopedContext();
+            var bookingRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var saved = await bookingRepo.GetByIdAsync(booking.Id);
+
+            Assert.NotNull(saved);
+            Assert.Equal(BookingStatus.Pending, statusBeforeUpdate);
+            Assert.Equal(BookingStatus.Confirmed, saved.Status);
+        }
+
+        [Fact]
         public async Task UpdateBooking_NotExistingBooking_ThrowsDbUpdateConcurrencyException()
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
@@ -217,7 +320,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var evnt = Event.Create(
                 title: "Тестовое событие",
@@ -234,11 +336,42 @@ namespace EventApi.IntegrationTests
         }
 
         [Fact]
+        public async Task DeleteBooking_ExistingBooking_Success()
+        {
+            // Arrange
+            await _fixture.ResetDatabaseAsync();
+
+            var evnt = await CreateTestEvent(
+                eventRepo: _eventRepo,
+                unitOfWork: _unitOfWork,
+                title: "Тестовое событие",
+                description: "описание...",
+                startAt: "2026-12-10T12:00+3:00",
+                endAt: "2026-12-10T15:00+3:00",
+                totalSeats: 20
+            );
+            var booking = Booking.Create(evnt.Id);
+
+            await _bookingRepo.CreateAsync(booking);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Act
+            await _bookingRepo.DeleteAsync(booking);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Assert
+            await using var verifyCtx = _fixture.CreateScopedContext();
+            var bookingRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var deleted = await bookingRepo.GetByIdAsync(booking.Id);
+
+            Assert.Null(deleted);
+        }
+
+        [Fact]
         public async Task DeleteBooking_NotExistingBooking_ThrowsDbUpdateConcurrencyException()
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
@@ -266,7 +399,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var evnt = Event.Create(
                 title: "Тестовое событие",
@@ -280,6 +412,46 @@ namespace EventApi.IntegrationTests
 
             // Act & Assert
             var exception = await Assert.ThrowsAsync<ArgumentNullException>(() => _bookingRepo.DeleteAsync(booking));
+        }
+
+        [Fact]
+        public async Task DeleteEventWithBookings_CascadeBookingsDelete_Success()
+        {
+            // Arrange
+            await _fixture.ResetDatabaseAsync();
+
+            var evnt = await CreateTestEvent(
+                eventRepo: _eventRepo,
+                unitOfWork: _unitOfWork,
+                title: "Тестовое событие",
+                description: "описание...",
+                startAt: "2026-12-10T12:00+3:00",
+                endAt: "2026-12-10T15:00+3:00",
+                totalSeats: 20
+            );
+            var count = 5;
+            for (int i = 0; i < count; i++)
+                await _bookingRepo.CreateAsync(Booking.Create(evnt.Id));
+            await _unitOfWork.SaveChangesAsync();
+
+            var bookingsAfterCreate = await _bookingRepo.GetAllAsync();
+
+            // Act
+            // Удаляем событие, связанные с ним бронирования также должны удалиться по условию ON DELETE CASCADE на внешний ключ
+            await _eventRepo.DeleteAsync(evnt);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Assert
+            await using var verifyCtx = _fixture.CreateScopedContext();
+            var eventRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var deleted = await eventRepo.GetByIdAsync(evnt.Id);
+            var bookingRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var bookingsAfterDelete = await bookingRepo.GetAllAsync();
+
+            Assert.Null(deleted);
+            Assert.NotEmpty(bookingsAfterCreate);
+            Assert.Empty(bookingsAfterDelete);
+            Assert.Equal(count, bookingsAfterCreate.Count());
         }
     }
 }

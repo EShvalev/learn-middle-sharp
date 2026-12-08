@@ -1,11 +1,10 @@
 ﻿using EventApi.Models.Bookings;
-using EventApi.Models.Events;
-
 namespace EventApi.Application.Bookings
 {
     public interface IBookingRepository
     {
         public Task<List<Booking>> GetAllAsync(CancellationToken ct = default);
+        public Task<List<Booking>> GetByStatusAsync(BookingStatus status, CancellationToken ct = default);
         public Task<Booking?> GetByIdAsync(Guid id, CancellationToken ct = default);
         public Task<Booking> CreateAsync(Booking booking, CancellationToken ct = default);
         public Task<Booking> UpdateAsync(Booking booking, CancellationToken ct = default);

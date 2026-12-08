@@ -10,8 +10,6 @@ namespace EventApi.Application.Bookings
         private readonly ILogger<BookingProcessingService> _logger;
         private readonly TimeSpan _pollingInterval = TimeSpan.FromSeconds(5);
         private readonly TimeSpan _processingDelay = TimeSpan.FromSeconds(2);
-        // 19.11.2026: по замечанию из ревью спринта 4 заменил _processingSemaphore на синглтон объект IKeyedLockManager
-        //private readonly SemaphoreSlim _processingSemaphore = new(1, 1);
 
         public BookingProcessingService(
             IServiceScopeFactory scopeFactory,
@@ -62,9 +60,8 @@ namespace EventApi.Application.Bookings
             await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
             var bookingRepo = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
 
-            var bookings = await bookingRepo.GetAllAsync(ct);
-            var pendingIds = bookings
-                .Where(booking => booking.Status == BookingStatus.Pending)
+            var pending = await bookingRepo.GetByStatusAsync(BookingStatus.Pending, ct);
+            var pendingIds = pending
                 .Select(booking => booking.Id)
                 .ToList();
 
@@ -94,7 +91,6 @@ namespace EventApi.Application.Bookings
             Event? evnt = await eventRepo.GetByIdAsync(booking.EventId, ct);
 
             // Блокировка здесь больше не нужна, т.к. перенесена на уровень сервиса.
-            //using (await _lockManager.AcquireEventLockAsync(booking.EventId, ct))
             {
                 try
                 {

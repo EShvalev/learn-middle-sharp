@@ -1,8 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using EventApi.DataAccess;
 using EventApi.Models.Events;
+using EventApi.Application.Events;
 
-namespace EventApi.Application.Events
+namespace EventApi.DataAccess
 {
     public class EventRepository : IEventRepository
     {
@@ -12,15 +12,6 @@ namespace EventApi.Application.Events
         {
             _context = context;
         }
-
-        public async Task<int> GetTotalCountAsync(CancellationToken ct = default) => await _context.Events.CountAsync();
-
-        public async Task<List<Event>> GetAllAsync(CancellationToken ct = default) =>
-            await _context.Events
-                .AsNoTracking()
-                .AsQueryable()
-                .OrderBy(e => e.Id)
-                .ToListAsync();
 
         public async Task<List<Event>> GetByFiltersAsync(string? title, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct = default)
         {

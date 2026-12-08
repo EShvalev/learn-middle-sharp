@@ -7,7 +7,8 @@ using Npgsql;
 
 namespace EventApi.IntegrationTests
 {
-    public class EventRepositoryTests : IClassFixture<EventApiFixture>, IDisposable
+    [Collection("GlobalCollection")]
+    public class EventRepositoryTests : IDisposable
     {
         private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
@@ -116,7 +117,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var createEvent = Event.Create(
                 title: "Тестовое событие",
@@ -157,7 +157,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             Event createEvent = null!;
 
@@ -170,7 +169,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var createEvent = Event.Create(
                 title: "Тестовое событие",
@@ -200,7 +198,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             Event createEvent = null!;
 
@@ -251,7 +248,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
             var initSeats = 20;
 
             var createEvent = Event.Create(
@@ -283,7 +279,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
             var initSeats = 20;
 
             var createEvent = Event.Create(
@@ -315,7 +310,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
             var initSeats = 20;
 
             var createEvent = Event.Create(
@@ -359,7 +353,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
             var initSeats = 20;
 
             var createEvent = Event.Create(

@@ -109,11 +109,11 @@ EventApi			# Корень решения EventApi
 
    Для применения всех новых миграций в БД относительно текущего снепшота нужно запустить команду
 
-    `dotnet ef migrations update`
+    `dotnet ef database update`
 
    Для отката миграций в БД до заданной PreviousMigration нужно запусть команду
 
-    `dotnet ef migrations update <PreviousMigration>`
+    `dotnet ef database update <PreviousMigration>`
 
    Для полной очистки схемы БД нужно запусть команду
 
@@ -121,7 +121,7 @@ EventApi			# Корень решения EventApi
 
    Для удаления последней созданной миграции из кода проекта нужно запусть команду
 
-    `dotnet ef database remove`
+    `dotnet ef migrations remove`
 
    Команда стирает файлы последней миграции из папки Migrations и откатывает файл снимка модели (ModelSnapshot) к предыдущему состоянию.<br /> 
    **Замечание**: По умолчанию эта команда сработает только в том случае, если удаляемая миграция ещё не была применена к базе данных.
@@ -174,6 +174,7 @@ EventApi			# Корень решения EventApi
 
 | Класс тестов (TestClassName) | Назначение |
 | --- | :--- |
+| MigrationTests | Тесты миграций |
 | EventServiceTests | Тесты основных методов EventService (кроме сложной фильтрации и пагинации) |
 | EventServiceFiltPagTests | Тесты фильтрации и пагинации EventService при запросе списка событий |
 | BookingServiceTests | Тесты основных методов BookingService и фонового BookingProcessingService (кроме работы с резервированием/освобождением мест) |

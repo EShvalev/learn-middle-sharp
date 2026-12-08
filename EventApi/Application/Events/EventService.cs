@@ -34,7 +34,7 @@ namespace EventApi.Application.Events
 
             var items = await _eventRepository.GetByFiltersAsync(title, from, to, page, pageSize, ct);
 
-            var totalCount = await _eventRepository.GetTotalCountAsync(ct);
+            var totalCount = items.Count;
 
             return new PaginatedResult<EventDto>
             {

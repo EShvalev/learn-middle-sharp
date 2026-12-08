@@ -10,7 +10,8 @@ using System.Collections.Concurrent;
 
 namespace EventApi.IntegrationTests
 {
-    public class BookingConcurrencyTests : IClassFixture<EventApiFixture>, IDisposable
+    [Collection("GlobalCollection")]
+    public class BookingConcurrencyTests : IDisposable
     {
         private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
