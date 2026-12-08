@@ -129,8 +129,6 @@ namespace EventApi.IntegrationTests
             await _unitOfWork.SaveChangesAsync();
 
             // Act
-            _unitOfWork.GetContext().Entry(createEvent).State = EntityState.Detached;
-
             var updateEvent = createEvent.Update(
                 title: "Тестовое событие (обновлено)",
                 description: "описание...  (обновлено)",
@@ -139,7 +137,6 @@ namespace EventApi.IntegrationTests
                 withValidation: true
             );
 
-            await _eventRepo.UpdateAsync(updateEvent); // если убрать UpdateAsync, изменения из updateEvent не сохранятся
             await _unitOfWork.SaveChangesAsync();
 
             // Assert

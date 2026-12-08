@@ -40,11 +40,11 @@ namespace EventApi.IntegrationTests
             var notExpectedTitle = "Сказки Чижика";
 
             // Act
-            var items = await _eventRepo.GetByFiltersAsync(titleFilter, null, null, 1, pageSize);
+            var result = await _eventRepo.GetByFiltersAsync(titleFilter, null, null, 1, pageSize);
 
             // Assert
-            Assert.All(expectedTitles, title => Assert.Contains(items, e => e.Title == title));
-            Assert.DoesNotContain(notExpectedTitle, items.Select(e => e.Title));
+            Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
+            Assert.DoesNotContain(notExpectedTitle, result.Items.Select(e => e.Title));
         }
 
         [Fact]
@@ -65,11 +65,11 @@ namespace EventApi.IntegrationTests
             var notExpectedTitle = "Петербургские мотивы";
 
             // Act
-            var items = await _eventRepo.GetByFiltersAsync(null, startSince, endTill, 1, pageSize);
+            var result = await _eventRepo.GetByFiltersAsync(null, startSince, endTill, 1, pageSize);
 
             // Assert
-            Assert.All(expectedTitles, title => Assert.Contains(items, e => e.Title == title));
-            Assert.DoesNotContain(notExpectedTitle, items.Select(e => e.Title));
+            Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
+            Assert.DoesNotContain(notExpectedTitle, result.Items.Select(e => e.Title));
         }
 
         [Fact]
@@ -90,11 +90,11 @@ namespace EventApi.IntegrationTests
             var notExpectedTitle = "Джем-сэшн";
 
             // Act
-            var items = await _eventRepo.GetByFiltersAsync(titleFilter, startSince, endTill, 1, pageSize);
+            var result = await _eventRepo.GetByFiltersAsync(titleFilter, startSince, endTill, 1, pageSize);
 
             // Assert
-            Assert.All(expectedTitles, title => Assert.Contains(items, e => e.Title == title));
-            Assert.DoesNotContain(notExpectedTitle, items.Select(e => e.Title));
+            Assert.All(expectedTitles, title => Assert.Contains(result.Items, e => e.Title == title));
+            Assert.DoesNotContain(notExpectedTitle, result.Items.Select(e => e.Title));
         }
 
         [Fact]
@@ -109,42 +109,45 @@ namespace EventApi.IntegrationTests
             var expectedCount = 0;
 
             // Act
-            var items = await _eventRepo.GetByFiltersAsync(null, startSince, endTill, 1, pageSize);
+            var result = await _eventRepo.GetByFiltersAsync(null, startSince, endTill, 1, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, items.Count);
+            Assert.Equal(expectedCount, result.Items.Length);
         }
 
-        // Параметры фильтрации и пагинации (title, from, to, page, pageSize) + ожидаемое количество событий в выборке (expectedCount)
-        public static TheoryData<string?, DateTime?, DateTime?, int, int, int> GetPaginationTestData()
+        // Параметры фильтрации и пагинации (title, from, to, page, pageSize)
+        // + ожидаемое количество событий на странице (expectedItemsCount)
+        // + ожидаемое общеее количество событий в выборке (expectedTotalCount)
+        public static TheoryData<string?, DateTime?, DateTime?, int, int, int, int> GetPaginationTestData()
         {
-            var data = new TheoryData<string?, DateTime?, DateTime?, int, int, int>();
+            var data = new TheoryData<string?, DateTime?, DateTime?, int, int, int, int>();
 
-            data.Add("джаз", null, null, 1, 5, 5);
-            data.Add("джаз", null, null, 2, 5, 1);
-            data.Add("джаз", ToUtcDateTime("2026-10-12T19:00:00+03"), null, 1, 100, 4);
-            data.Add("джаз", null, ToUtcDateTime("2026-10-12T19:00:00+03"), 1, 100, 3);
-            data.Add(null, null, null, 1, 1, 1);
+            data.Add("джаз", null, null, 1, 5, 5, 6);
+            data.Add("джаз", null, null, 2, 5, 1, 6);
+            data.Add("джаз", ToUtcDateTime("2026-10-12T19:00:00+03"), null, 1, 100, 4, 4);
+            data.Add("джаз", null, ToUtcDateTime("2026-10-12T19:00:00+03"), 1, 100, 3, 3);
+            data.Add(null, null, null, 1, 1, 1, 12);
 
             return data;
         }
 
         [Theory(DisplayName = "Тестирование граничных условий для параметров фильтрации и пагинации.")]
         [MemberData(nameof(GetPaginationTestData))]
-        public async Task GetEvents_BoundaryComplexCheck_ReturnsInline(string? title, DateTime? from, DateTime? to, int page, int pageSize, int expectedCount)
+        public async Task GetEvents_BoundaryComplexCheck_ReturnsInline(string? title, DateTime? from, DateTime? to, int page, int pageSize, int expectedItemsCount, int expectedTotalCount)
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
 
             // Act
-            var items = await _eventRepo.GetByFiltersAsync(title, from, to, page, pageSize);
+            var result = await _eventRepo.GetByFiltersAsync(title, from, to, page, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, items.Count());
+            Assert.Equal(expectedItemsCount, result.Items.Length);
+            Assert.Equal(expectedTotalCount, result.TotalCount);
         }
 
         [Theory(DisplayName = "Тестирование пагинации: проверка количества событий на последней странице при разных pageSize.")]
-        [InlineData(1, 12, 12)] // page, pageSize, expectedCount
+        [InlineData(1, 12, 12)] // page, pageSize, expectedItemsCount
         [InlineData(2, 11, 1)]
         [InlineData(2, 10, 2)]
         [InlineData(2, 9, 3)]
@@ -156,16 +159,16 @@ namespace EventApi.IntegrationTests
         [InlineData(4, 3, 3)]
         [InlineData(6, 2, 2)]
         [InlineData(12, 1, 1)]
-        public async Task GetEvents_WhenUsePagination_ReturnsCorrectLastPageEventsCount(int lastPage, int pageSize, int expectedCount)
+        public async Task GetEvents_WhenUsePagination_ReturnsCorrectLastPageEventsCount(int lastPage, int pageSize, int expectedItemsCount)
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
 
             // Act
-            var items = await _eventRepo.GetByFiltersAsync(null, null, null, lastPage, pageSize);
+            var result = await _eventRepo.GetByFiltersAsync(null, null, null, lastPage, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, items.Count());
+            Assert.Equal(expectedItemsCount, result.Items.Length);
         }
     }
 }

@@ -32,16 +32,16 @@ namespace EventApi.Application.Events
             if (page < 1)
                 throw new ValidationException(nameof(page), string.Format("Значение должно быть больше 0."));
 
-            var items = await _eventRepository.GetByFiltersAsync(title, from, to, page, pageSize, ct);
-
-            var totalCount = items.Count;
+            var result = await _eventRepository.GetByFiltersAsync(title, from, to, page, pageSize, ct);
 
             return new PaginatedResult<EventDto>
             {
-                Items = items.Select(e => new EventDto(e)).ToArray(),
-                TotalCount = totalCount,
-                Page = page,
-                PageSize = pageSize
+                Items = result.Items
+                    .Select(e => new EventDto(e))
+                    .ToArray(),
+                TotalCount = result.TotalCount,
+                Page = result.Page,
+                PageSize = result.PageSize
             };
         }
 
@@ -88,7 +88,6 @@ namespace EventApi.Application.Events
                 withValidation: true
             );
 
-            //await _eventRepository.UpdateAsync(evnt, ct); // этот вызов не нужен, событие evnt уже в контексте, изменения через evnt.Update отслеживаются
             await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("Обновлено событие {EventId}.", id);

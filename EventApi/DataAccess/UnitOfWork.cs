@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
+﻿using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EventApi.DataAccess
 {
@@ -14,8 +13,6 @@ namespace EventApi.DataAccess
         }
 
         // Для тестов
-        public AppDbContext GetContext() => _context;
-
         public Task<int> SaveChangesAsync(CancellationToken ct = default) => _context.SaveChangesAsync(ct);
 
         public async Task BeginTransactionAsync(CancellationToken ct = default)

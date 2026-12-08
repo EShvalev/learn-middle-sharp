@@ -25,13 +25,13 @@ namespace EventApi.Tests
             {
                 "Романтический джаз",
                 "Джазовые портреты вокалистов",
-                "Джазовые портреты вокалистов",
                 "Весь этот джаз",
+                "Лэтин джаз",
                 "Традиционный джаз и свинг",
                 "Губная гармоника в джазе",
             };
             var notExpectedTitle = "Сказки Чижика";
-            var expectedCount = expectedTitles.Count();
+            var expectedCount = expectedTitles.Length;
 
             // Act
             var result = await _eventService.GetEventsAsync(titleFilter, null, null, 1, pageSize);
@@ -56,7 +56,7 @@ namespace EventApi.Tests
                 "Лэтин джаз",
             };
             var notExpectedTitle = "Петербургские мотивы";
-            var expectedCount = expectedTitles.Count();
+            var expectedCount = expectedTitles.Length;
 
             // Act
             var result = await _eventService.GetEventsAsync(null, startSince, endTill, 1, pageSize);
@@ -81,7 +81,7 @@ namespace EventApi.Tests
                 "Лэтин джаз",
             };
             var notExpectedTitle = "Джем-сэшн";
-            var expectedCount = expectedTitles.Count();
+            var expectedCount = expectedTitles.Length;
 
             // Act
             var result = await _eventService.GetEventsAsync(titleFilter, startSince, endTill, 1, pageSize);
@@ -108,23 +108,25 @@ namespace EventApi.Tests
             Assert.Equal(expectedCount, result.TotalCount);
         }
 
-        // Параметры фильтрации и пагинации (title, from, to, page, pageSize) + ожидаемое количество событий в выборке (expectedCount)
-        public static TheoryData<string?, DateTime?, DateTime?, int, int, int> GetPaginationTestData()
+        // Параметры фильтрации и пагинации (title, from, to, page, pageSize)
+        // + ожидаемое количество событий на странице (expectedItemsCount)
+        // + ожидаемое общеее количество событий в выборке (expectedTotalCount)
+        public static TheoryData<string?, DateTime?, DateTime?, int, int, int, int> GetPaginationTestData()
         {
-            var data = new TheoryData<string?, DateTime?, DateTime?, int, int, int>();
+            var data = new TheoryData<string?, DateTime?, DateTime?, int, int, int, int>();
 
-            data.Add("джаз", null, null, 1, 5, 5);
-            data.Add("джаз", null, null, 2, 5, 1);
-            data.Add("джаз", Convert.ToDateTime("2026-10-12T19:00:00+03"), null, 1, 100, 4);
-            data.Add("джаз", null, Convert.ToDateTime("2026-10-12T19:00:00+03"), 1, 100, 3);
-            data.Add(null, null, null, 1, 1, 1);
+            data.Add("джаз", null, null, 1, 5, 5, 6);
+            data.Add("джаз", null, null, 2, 5, 1, 6);
+            data.Add("джаз", Convert.ToDateTime("2026-10-12T19:00:00+03"), null, 1, 100, 4, 4);
+            data.Add("джаз", null, Convert.ToDateTime("2026-10-12T19:00:00+03"), 1, 100, 3, 3);
+            data.Add(null, null, null, 1, 1, 1, 12);
 
             return data;
         }
 
         [Theory(DisplayName = "Тестирование граничных условий для параметров фильтрации и пагинации.")]
         [MemberData(nameof(GetPaginationTestData))]
-        public async Task GetEvents_BoundaryComplexCheck_ReturnsInline(string? title, DateTime? from, DateTime? to, int page, int pageSize, int expectedCount)
+        public async Task GetEvents_BoundaryComplexCheck_ReturnsInline(string? title, DateTime? from, DateTime? to, int page, int pageSize, int expectedItemsCount, int expectedTotalCount)
         {
             // Arrange
 
@@ -132,7 +134,8 @@ namespace EventApi.Tests
             var result = await _eventService.GetEventsAsync(title, from, to, page, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, result.TotalCount);
+            Assert.Equal(expectedItemsCount, result.Items.Length);
+            Assert.Equal(expectedTotalCount, result.TotalCount);
         }
 
         [Theory(DisplayName = "Тестирование пагинации: проверка количества событий на последней странице при разных pageSize.")]
@@ -156,7 +159,7 @@ namespace EventApi.Tests
             var result = await _eventService.GetEventsAsync(null, null, null, lastPage, pageSize);
 
             // Assert
-            Assert.Equal(expectedCount, result.TotalCount);
+            Assert.Equal(expectedCount, result.Items.Length);
         }
     }
 }

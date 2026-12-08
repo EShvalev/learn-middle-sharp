@@ -443,7 +443,7 @@ namespace EventApi.IntegrationTests
 
             // Assert
             await using var verifyCtx = _fixture.CreateScopedContext();
-            var eventRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var eventRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IEventRepository>();
             var deleted = await eventRepo.GetByIdAsync(evnt.Id);
             var bookingRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IBookingRepository>();
             var bookingsAfterDelete = await bookingRepo.GetAllAsync();

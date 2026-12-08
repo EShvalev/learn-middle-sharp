@@ -1,6 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
-using EventApi.Models.Events;
+﻿using EventApi.Application;
 using EventApi.Application.Events;
+using EventApi.Models.Events;
+using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 namespace EventApi.DataAccess
 {
@@ -13,10 +15,9 @@ namespace EventApi.DataAccess
             _context = context;
         }
 
-        public async Task<List<Event>> GetByFiltersAsync(string? title, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct = default)
+        public async Task<PaginatedResult<Event>> GetByFiltersAsync(string? title, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct = default)
         {
             var query = _context.Events
-                .AsNoTracking()
                 .AsQueryable();
 
             // По замечанию из ревью 2 спринта, не применяем этот фильтр также если строка пустая
@@ -29,11 +30,21 @@ namespace EventApi.DataAccess
             if (to.HasValue)
                 query = query.Where(e => e.StartAt <= to.Value); // bugfix: была ошибка, проверялось условие по e.EndAt - исправлено (+1 тест + README fixes)
 
-            return await query
+            var totalCount = await query.CountAsync(ct);
+
+            var items = await query
                 .OrderBy(e => e.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);
+
+            return new PaginatedResult<Event>
+            {
+                Items = items.ToArray(),
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            };
         }
 
         public async Task<Event?> GetByIdAsync(Guid id, CancellationToken ct = default)
@@ -45,13 +56,6 @@ namespace EventApi.DataAccess
         {
             ArgumentNullException.ThrowIfNull(evnt);
             await _context.Events.AddAsync(evnt, ct);
-            return evnt;
-        }
-
-        public async Task<Event> UpdateAsync(Event evnt, CancellationToken ct = default)
-        {
-            ArgumentNullException.ThrowIfNull(evnt);
-            _context.Events.Update(evnt);
             return evnt;
         }
 

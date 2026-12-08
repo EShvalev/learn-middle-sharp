@@ -17,14 +17,14 @@ namespace EventApi.DataAccess
             await _context.Bookings
                 .AsNoTracking()
                 .AsQueryable()
-                .ToListAsync();
+                .ToListAsync(ct);
 
         public async Task<List<Booking>> GetByStatusAsync(BookingStatus status, CancellationToken ct = default) =>
             await _context.Bookings
                 .AsNoTracking()
                 .AsQueryable()
                 .Where(b => b.Status == status)
-                .ToListAsync();
+                .ToListAsync(ct);
 
         public async Task<Booking?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
