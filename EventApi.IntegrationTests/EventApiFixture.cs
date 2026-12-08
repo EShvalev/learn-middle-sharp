@@ -57,7 +57,7 @@ namespace EventApi.IntegrationTests
             services.AddLogging(builder =>
             {
                 builder.AddConsole(); // Добавляем вывод в консоль
-                builder.SetMinimumLevel(LogLevel.Information); // Минимальный уровень
+                builder.SetMinimumLevel(LogLevel.Warning); // Минимальный уровень
             });
 
             // Регистрируем AppDbContext

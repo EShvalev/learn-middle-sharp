@@ -273,7 +273,7 @@ namespace EventApi.IntegrationTests
 
             // Act
             var statusBeforeUpdate = booking.Status;
-            
+
             booking.Confirm();
             await _bookingRepo.UpdateAsync(booking);
             await _unitOfWork.SaveChangesAsync();

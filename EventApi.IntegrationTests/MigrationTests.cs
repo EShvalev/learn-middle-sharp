@@ -1,13 +1,6 @@
-﻿using EventApi.Application.Bookings;
-using EventApi.DataAccess;
-using EventApi.Models.Bookings;
-using EventApi.Models.Events;
+﻿using EventApi.DataAccess;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Text;
 
 namespace EventApi.IntegrationTests
 {
@@ -70,7 +63,7 @@ namespace EventApi.IntegrationTests
                 await connection.OpenAsync();
 
             // Act
-            var tables = await QueryListAsync(connection, 
+            var tables = await QueryListAsync(connection,
                 @"SELECT table_name 
                   FROM information_schema.tables 
                   WHERE table_schema = 'public' 

@@ -25,7 +25,7 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            
+
             var pageSize = _VeryLongPageSize; // заведомо большой размер страницы, чтобы пагинация не применялась
             var titleFilter = "джаз";
             var expectedTitles = new[]
