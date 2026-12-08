@@ -38,7 +38,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             var createEvent = Event.Create(
                 title: "Тестовое событие",
@@ -68,7 +67,6 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
-            await using var context = _fixture.CreateContext();
 
             Event createEvent = null!;
 
@@ -117,6 +115,7 @@ namespace EventApi.IntegrationTests
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();
+            await using var context = _fixture.CreateContext();
 
             var createEvent = Event.Create(
                 title: "Тестовое событие",
@@ -130,6 +129,8 @@ namespace EventApi.IntegrationTests
             await _unitOfWork.SaveChangesAsync();
 
             // Act
+            _unitOfWork.GetContext().Entry(createEvent).State = EntityState.Detached;
+
             var updateEvent = createEvent.Update(
                 title: "Тестовое событие (обновлено)",
                 description: "описание...  (обновлено)",
@@ -137,7 +138,8 @@ namespace EventApi.IntegrationTests
                 endAt: ToUtcDateTime("2026-12-11T15:00+3:00"),
                 withValidation: true
             );
-            await _eventRepo.UpdateAsync(updateEvent);
+
+            await _eventRepo.UpdateAsync(updateEvent); // если убрать UpdateAsync, изменения из updateEvent не сохранятся
             await _unitOfWork.SaveChangesAsync();
 
             // Assert

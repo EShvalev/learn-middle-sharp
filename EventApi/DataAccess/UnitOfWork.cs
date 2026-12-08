@@ -13,6 +13,9 @@ namespace EventApi.DataAccess
             _context = context;
         }
 
+        // Для тестов
+        public AppDbContext GetContext() => _context;
+
         public Task<int> SaveChangesAsync(CancellationToken ct = default) => _context.SaveChangesAsync(ct);
 
         public async Task BeginTransactionAsync(CancellationToken ct = default)

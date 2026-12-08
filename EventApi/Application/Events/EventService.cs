@@ -88,7 +88,7 @@ namespace EventApi.Application.Events
                 withValidation: true
             );
 
-            await _eventRepository.UpdateAsync(evnt, ct);
+            //await _eventRepository.UpdateAsync(evnt, ct); // этот вызов не нужен, событие evnt уже в контексте, изменения через evnt.Update отслеживаются
             await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("Обновлено событие {EventId}.", id);
