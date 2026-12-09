@@ -93,6 +93,7 @@ namespace EventApi.IntegrationTests
                 withValidation: true
             );
 
+            // Act
             // Добавляем первый раз
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
@@ -128,10 +129,11 @@ namespace EventApi.IntegrationTests
                 totalSeats: 20,
                 withValidation: true
             );
+
+            // Act
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
 
-            // Act
             var updateEvent = createEvent.Update(
                 title: "Тестовое событие (обновлено)",
                 description: "описание...  (обновлено)",
@@ -180,10 +182,11 @@ namespace EventApi.IntegrationTests
                 totalSeats: 20,
                 withValidation: true
             );
+
+            // Act
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
 
-            // Act
             await _eventRepo.DeleteAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
 
@@ -223,6 +226,7 @@ namespace EventApi.IntegrationTests
                 withValidation: true
             );
 
+            // Act
             // Добавляем первый раз
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
@@ -259,10 +263,12 @@ namespace EventApi.IntegrationTests
                 totalSeats: 20,
                 withValidation: true
             );
+
+            // Act
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
 
-            // Act & Assert
+            // Assert
             await using var verifyCtx = _fixture.CreateScopedContext();
             var eventRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IEventRepository>();
             var exists = await eventRepo.ExistsAsync(createEvent.Id);
@@ -299,10 +305,11 @@ namespace EventApi.IntegrationTests
                 totalSeats: initSeats,
                 withValidation: true
             );
+
+            // Act
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
 
-            // Act
             var reserveSeats = 5;
             await _eventRepo.TryReserveSeatsAsync(createEvent.Id, reserveSeats);
             await _unitOfWork.SaveChangesAsync();
@@ -330,10 +337,11 @@ namespace EventApi.IntegrationTests
                 totalSeats: initSeats,
                 withValidation: true
             );
+
+            // Act
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
 
-            // Act
             var reserveSeats = 25;
             await _eventRepo.TryReserveSeatsAsync(createEvent.Id, reserveSeats);
             await _unitOfWork.SaveChangesAsync();
@@ -361,10 +369,11 @@ namespace EventApi.IntegrationTests
                 totalSeats: initSeats,
                 withValidation: true
             );
+
+            // Act
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
 
-            // Act & Assert
             var reserveSeats = 5;
             await _eventRepo.TryReserveSeatsAsync(createEvent.Id, reserveSeats);
             await _unitOfWork.SaveChangesAsync();
@@ -373,6 +382,7 @@ namespace EventApi.IntegrationTests
             var eventRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IEventRepository>();
             var unitOfWork = verifyCtx.Scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
+            // Act & Assert
             var evnt = await eventRepo.GetByIdAsync(createEvent.Id);
             var availSeatsAfterReserve = evnt!.AvailableSeats;
             Assert.Equal(initSeats - reserveSeats, availSeatsAfterReserve);
@@ -404,6 +414,8 @@ namespace EventApi.IntegrationTests
                 totalSeats: initSeats,
                 withValidation: true
             );
+
+            // Act
             await _eventRepo.CreateAsync(createEvent);
             await _unitOfWork.SaveChangesAsync();
 
