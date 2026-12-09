@@ -26,29 +26,36 @@ namespace EventApi.DataAccess
                 .Where(b => b.Status == status)
                 .ToListAsync(ct);
 
-        public async Task<Booking?> GetByIdAsync(Guid id, CancellationToken ct = default)
+        public async Task<Booking?> GetByIdAsync(Guid bookingId, CancellationToken ct = default)
         {
-            return await _context.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
+            return await _context.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId, ct);
         }
 
-        public async Task<Booking> CreateAsync(Booking booking, CancellationToken ct)
+        public Task<Booking> CreateAsync(Booking booking, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(booking);
-            await _context.Bookings.AddAsync(booking, ct);
-            return booking;
+            ct.ThrowIfCancellationRequested();
+
+            _context.Bookings.Add(booking);
+            return Task.FromResult(booking);
         }
 
-        public async Task<Booking> UpdateAsync(Booking booking, CancellationToken ct = default)
+        public Task<Booking> UpdateAsync(Booking booking, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(booking);
+            ct.ThrowIfCancellationRequested();
+
             _context.Bookings.Update(booking);
-            return booking;
+            return Task.FromResult(booking);
         }
 
-        public async Task DeleteAsync(Booking booking, CancellationToken ct = default)
+        public Task DeleteAsync(Booking booking, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(booking);
+            ct.ThrowIfCancellationRequested();
+
             _context.Bookings.Remove(booking);
+            return Task.CompletedTask;
         }
     }
 }

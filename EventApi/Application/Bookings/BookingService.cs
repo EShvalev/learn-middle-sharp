@@ -33,11 +33,11 @@ namespace EventApi.Application.Bookings
             await _unitOfWork.BeginTransactionAsync(ct);
             try
             {
-                var evnt = await _eventRepository.GetByIdAsync(eventId, ct);
-                if (evnt == null)
+                var isFound = await _eventRepository.ExistsAsync(eventId, ct);
+                if (!isFound)
                     throw new NotFoundException($"Событие {eventId} не найдено. Бронирование по нему не создано.");
 
-                var isReserved = await _eventRepository.TryReserveSeatsAsync(evnt, 1, ct);
+                var isReserved = await _eventRepository.TryReserveSeatsAsync(eventId, 1, ct);
                 if (!isReserved)
                     throw new NoAvailableSeatsException("Недостаточно свободных мест для этого бронирования");
 
@@ -82,9 +82,9 @@ namespace EventApi.Application.Bookings
             {
                 booking.Reject();
 
-                var evnt = await _eventRepository.GetByIdAsync(booking.EventId, ct);
-                if (evnt != null)
-                    await _eventRepository.TryReleaseSeatsAsync(evnt, 1, ct);
+                var isFound = await _eventRepository.ExistsAsync(booking.EventId, ct);
+                if (isFound)
+                    await _eventRepository.TryReleaseSeatsAsync(booking.EventId, 1, ct);
 
                 await _unitOfWork.SaveChangesAsync(ct);
                 await _unitOfWork.CommitTransactionAsync(ct);

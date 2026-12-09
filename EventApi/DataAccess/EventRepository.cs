@@ -2,7 +2,6 @@
 using EventApi.Application.Events;
 using EventApi.Models.Events;
 using Microsoft.EntityFrameworkCore;
-using System.Reflection;
 
 namespace EventApi.DataAccess
 {
@@ -28,7 +27,7 @@ namespace EventApi.DataAccess
                 query = query.Where(e => e.StartAt >= from.Value);
 
             if (to.HasValue)
-                query = query.Where(e => e.StartAt <= to.Value); // bugfix: была ошибка, проверялось условие по e.EndAt - исправлено (+1 тест + README fixes)
+                query = query.Where(e => e.StartAt <= to.Value);
 
             var totalCount = await query.CountAsync(ct);
 
@@ -47,42 +46,48 @@ namespace EventApi.DataAccess
             };
         }
 
-        public async Task<Event?> GetByIdAsync(Guid id, CancellationToken ct = default)
+        public async Task<Event?> GetByIdAsync(Guid eventId, CancellationToken ct = default)
         {
-            return await _context.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
+            return await _context.Events.FirstOrDefaultAsync(e => e.Id == eventId, ct);
         }
 
-        public async Task<Event> CreateAsync(Event evnt, CancellationToken ct = default)
+        public Task<Event> CreateAsync(Event evnt, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(evnt);
-            await _context.Events.AddAsync(evnt, ct);
-            return evnt;
+            ct.ThrowIfCancellationRequested();
+
+            _context.Events.Add(evnt);
+            return Task.FromResult(evnt);
         }
 
-        public async Task DeleteAsync(Event evnt, CancellationToken ct = default)
+        public Task DeleteAsync(Event evnt, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(evnt);
+            ct.ThrowIfCancellationRequested();
+
             _context.Events.Remove(evnt);
+            return Task.CompletedTask;
         }
 
-        public async Task<bool> TryReserveSeatsAsync(Event evnt, int count = 1, CancellationToken ct = default)
+        public async Task<bool> ExistsAsync(Guid eventId, CancellationToken ct)
         {
-            ArgumentNullException.ThrowIfNull(evnt);
+            return await _context.Events.AnyAsync(e => e.Id == eventId, ct);
+        }
 
+        public async Task<bool> TryReserveSeatsAsync(Guid eventId, int count = 1, CancellationToken ct = default)
+        {
             var updatedRows = await _context.Events
-            .Where(e => e.Id == evnt.Id && e.AvailableSeats >= count)
+            .Where(e => e.Id == eventId && e.AvailableSeats >= count)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.AvailableSeats, e => e.AvailableSeats - count),
                 ct);
             return updatedRows > 0;
         }
 
-        public async Task<bool> TryReleaseSeatsAsync(Event evnt, int count = 1, CancellationToken ct = default)
+        public async Task<bool> TryReleaseSeatsAsync(Guid eventId, int count = 1, CancellationToken ct = default)
         {
-            ArgumentNullException.ThrowIfNull(evnt);
-
             var updatedRows = await _context.Events
-            .Where(e => e.Id == evnt.Id && e.AvailableSeats + count <= e.TotalSeats)
+            .Where(e => e.Id == eventId && e.AvailableSeats + count <= e.TotalSeats)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(e => e.AvailableSeats, e => e.AvailableSeats + count),
                 ct);

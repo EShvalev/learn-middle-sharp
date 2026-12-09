@@ -2,7 +2,7 @@
 
 namespace EventApi.DataAccess
 {
-    public class UnitOfWork : IUnitOfWork
+    public sealed class UnitOfWork : IUnitOfWork
     {
         private readonly AppDbContext _context;
         private IDbContextTransaction? _currentTransaction;
@@ -12,8 +12,8 @@ namespace EventApi.DataAccess
             _context = context;
         }
 
-        // Для тестов
-        public Task<int> SaveChangesAsync(CancellationToken ct = default) => _context.SaveChangesAsync(ct);
+        public Task<int> SaveChangesAsync(CancellationToken ct = default)
+            => _context.SaveChangesAsync(ct);
 
         public async Task BeginTransactionAsync(CancellationToken ct = default)
         {
@@ -34,12 +34,12 @@ namespace EventApi.DataAccess
 
             try
             {
-                //await _context.SaveChangesAsync(ct);
                 await _currentTransaction.CommitAsync(ct);
             }
             catch
             {
-                await RollbackTransactionAsync(ct);
+                // Всегда передаем здесь CancellationToken.None, чтобы откат в случае ошибки завершился даже при при отмене токена ct
+                await RollbackTransactionAsync(CancellationToken.None);
                 throw;
             }
             finally
@@ -55,7 +55,8 @@ namespace EventApi.DataAccess
 
             try
             {
-                await _currentTransaction.RollbackAsync(ct);
+                // Всегда передаем здесь CancellationToken.None, чтобы откат в случае ошибки завершился даже при при отмене токена ct
+                await _currentTransaction.RollbackAsync(CancellationToken.None);
             }
             finally
             {
@@ -63,32 +64,25 @@ namespace EventApi.DataAccess
             }
         }
 
-        private async Task DisposeTransactionAsync()
+        private ValueTask DisposeTransactionAsync()
         {
-            if (_currentTransaction is not null)
-            {
-                await _currentTransaction.DisposeAsync();
-                _currentTransaction = null;
-            }
+            if (_currentTransaction is null)
+                return ValueTask.CompletedTask;
+
+            var transaction = _currentTransaction;
+            _currentTransaction = null;
+            return transaction.DisposeAsync();
         }
 
-        public async ValueTask DisposeAsync()
-        {
-            await DisposeTransactionAsync();
-        }
+        public ValueTask DisposeAsync() => DisposeTransactionAsync();
 
-        private void DisposeTransaction()
+        public void Dispose()
         {
             if (_currentTransaction is not null)
             {
                 _currentTransaction.Dispose();
                 _currentTransaction = null;
             }
-        }
-
-        public void Dispose()
-        {
-            DisposeTransaction();
         }
     }
 }

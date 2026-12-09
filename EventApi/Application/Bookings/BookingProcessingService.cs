@@ -90,39 +90,36 @@ namespace EventApi.Application.Bookings
 
             Event? evnt = await eventRepo.GetByIdAsync(booking.EventId, ct);
 
-            // Блокировка здесь больше не нужна, т.к. перенесена на уровень сервиса.
+            try
+            {
+                if (evnt == null)
+                {
+                    await bookingService.RejectBookingAsync(booking.Id, ct);
+                    _logger.LogWarning("[{Timestamp}]: Событие {EventId} не найдено, бронирование {BookingId} отклонено.", DateTime.Now, booking.EventId, booking.Id);
+                }
+                else
+                {
+                    await bookingService.ConfirmBookingAsync(booking.Id, ct);
+                    _logger.LogInformation("[{Timestamp}]: Бронирование {BookingId} подтверждено.", DateTime.Now, booking.Id);
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                _logger.LogInformation("При обработке бронирования {BookingId} сработало прерывание операции.", booking.Id);
+            }
+            catch (Exception ex)
             {
                 try
                 {
-                    if (evnt == null)
+                    if (booking.Status != BookingStatus.Rejected)
                     {
                         await bookingService.RejectBookingAsync(booking.Id, ct);
-                        _logger.LogWarning("[{Timestamp}]: Событие {EventId} не найдено, бронирование {BookingId} отклонено.", DateTime.Now, booking.EventId, booking.Id);
-                    }
-                    else
-                    {
-                        await bookingService.ConfirmBookingAsync(booking.Id, ct);
-                        _logger.LogInformation("[{Timestamp}]: Бронирование {BookingId} подтверждено.", DateTime.Now, booking.Id);
+                        _logger.LogError(ex, "При обработке бронирования {BookingId} произошла ошибка, бронирование отклонено.", booking.Id);
                     }
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                catch (Exception relEx)
                 {
-                    _logger.LogInformation("При обработке бронирования {BookingId} сработало прерывание операции.", booking.Id);
-                }
-                catch (Exception ex)
-                {
-                    try
-                    {
-                        if (booking.Status != BookingStatus.Rejected)
-                        {
-                            await bookingService.RejectBookingAsync(booking.Id, ct);
-                            _logger.LogError(ex, "При обработке бронирования {BookingId} произошла ошибка, бронирование отклонено.", booking.Id);
-                        }
-                    }
-                    catch (Exception relEx)
-                    {
-                        _logger.LogError(relEx, "При обработке бронирования {BookingId} произошла ошибка, попытка отклонить бронирование и вернуть места не удалась.", booking.Id);
-                    }
+                    _logger.LogError(relEx, "При обработке бронирования {BookingId} произошла ошибка, попытка отклонить бронирование и вернуть места не удалась.", booking.Id);
                 }
             }
         }

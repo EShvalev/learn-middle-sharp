@@ -52,7 +52,7 @@ namespace EventApi.IntegrationTests
         }
 
         [Fact]
-        public async Task Migrations_CheckEntityTablesExists_Success()
+        public async Task Migrations_CheckEntityTablesExist_Success()
         {
             // Arrange
             await _fixture.ResetDatabaseAsync();

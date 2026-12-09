@@ -15,6 +15,7 @@ namespace EventApi.IntegrationTests
         private readonly IServiceScope _scope;
         private readonly IEventRepository _eventRepo;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly Guid _zeroGuid;
 
         public EventRepositoryTests(EventApiFixture fixture)
         {
@@ -24,6 +25,8 @@ namespace EventApi.IntegrationTests
             _scope = _serviceProvider.CreateScope();
             _eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
             _unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+            _zeroGuid = fixture.zeroGuid;
         }
 
         public void Dispose()
@@ -243,6 +246,45 @@ namespace EventApi.IntegrationTests
         }
 
         [Fact]
+        public async Task ExistsEvent_ExistingEvent_Success()
+        {
+            // Arrange
+            await _fixture.ResetDatabaseAsync();
+
+            var createEvent = Event.Create(
+                title: "Тестовое событие",
+                description: "описание...",
+                startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
+                endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
+                totalSeats: 20,
+                withValidation: true
+            );
+            await _eventRepo.CreateAsync(createEvent);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Act & Assert
+            await using var verifyCtx = _fixture.CreateScopedContext();
+            var eventRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IEventRepository>();
+            var exists = await eventRepo.ExistsAsync(createEvent.Id);
+
+            Assert.True(exists);
+        }
+
+        [Fact]
+        public async Task ExistsEvent_NotExistingEvent_Failure()
+        {
+            // Arrange
+            await _fixture.ResetDatabaseAsync();
+
+            // Act & Assert
+            await using var verifyCtx = _fixture.CreateScopedContext();
+            var eventRepo = verifyCtx.Scope.ServiceProvider.GetRequiredService<IEventRepository>();
+            var exists = await eventRepo.ExistsAsync(_zeroGuid);
+
+            Assert.False(exists);
+        }
+
+        [Fact]
         public async Task TryReserveSeats_EnoughSeats_DecreaseAvailableSeats()
         {
             // Arrange
@@ -262,7 +304,7 @@ namespace EventApi.IntegrationTests
 
             // Act
             var reserveSeats = 5;
-            await _eventRepo.TryReserveSeatsAsync(createEvent, reserveSeats);
+            await _eventRepo.TryReserveSeatsAsync(createEvent.Id, reserveSeats);
             await _unitOfWork.SaveChangesAsync();
 
             // Assert
@@ -293,7 +335,7 @@ namespace EventApi.IntegrationTests
 
             // Act
             var reserveSeats = 25;
-            await _eventRepo.TryReserveSeatsAsync(createEvent, reserveSeats);
+            await _eventRepo.TryReserveSeatsAsync(createEvent.Id, reserveSeats);
             await _unitOfWork.SaveChangesAsync();
 
             // Assert
@@ -324,7 +366,7 @@ namespace EventApi.IntegrationTests
 
             // Act & Assert
             var reserveSeats = 5;
-            await _eventRepo.TryReserveSeatsAsync(createEvent, reserveSeats);
+            await _eventRepo.TryReserveSeatsAsync(createEvent.Id, reserveSeats);
             await _unitOfWork.SaveChangesAsync();
 
             await using var verifyCtx = _fixture.CreateScopedContext();
@@ -336,7 +378,7 @@ namespace EventApi.IntegrationTests
             Assert.Equal(initSeats - reserveSeats, availSeatsAfterReserve);
 
             var releaseSeats = 3;
-            await eventRepo.TryReleaseSeatsAsync(createEvent, releaseSeats);
+            await eventRepo.TryReleaseSeatsAsync(createEvent.Id, releaseSeats);
             await unitOfWork.SaveChangesAsync();
             // Чистим ChangeTracker
             verifyCtx.Context.ChangeTracker.Clear();
@@ -367,7 +409,7 @@ namespace EventApi.IntegrationTests
 
             // Act & Assert
             var reserveSeats = 5;
-            await _eventRepo.TryReserveSeatsAsync(createEvent, reserveSeats);
+            await _eventRepo.TryReserveSeatsAsync(createEvent.Id, reserveSeats);
             await _unitOfWork.SaveChangesAsync();
 
             await using var verifyCtx = _fixture.CreateScopedContext();
@@ -379,7 +421,7 @@ namespace EventApi.IntegrationTests
             Assert.Equal(initSeats - reserveSeats, availSeatsAfterReserve);
 
             var releaseSeats = 30;
-            await eventRepo.TryReleaseSeatsAsync(createEvent, releaseSeats);
+            await eventRepo.TryReleaseSeatsAsync(createEvent.Id, releaseSeats);
             await unitOfWork.SaveChangesAsync();
             // Чистим ChangeTracker
             verifyCtx.Context.ChangeTracker.Clear();
