@@ -1,8 +1,8 @@
 ﻿using EventApi.Application.Bookings;
 using EventApi.Application.Events;
 using EventApi.DataAccess;
-using EventApi.Models.Bookings;
-using EventApi.Models.Events;
+using EventApi.Domain.Bookings;
+using EventApi.Domain.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

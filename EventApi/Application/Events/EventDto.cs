@@ -1,4 +1,4 @@
-﻿using EventApi.Models.Events;
+﻿using EventApi.Domain.Events;
 using System.Diagnostics.CodeAnalysis;
 
 namespace EventApi.Application.Events

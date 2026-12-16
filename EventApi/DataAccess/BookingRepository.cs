@@ -1,5 +1,5 @@
 ﻿using EventApi.Application.Bookings;
-using EventApi.Models.Bookings;
+using EventApi.Domain.Bookings;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventApi.DataAccess

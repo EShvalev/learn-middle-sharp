@@ -1,4 +1,4 @@
-﻿using EventApi.Models.Bookings;
+﻿using EventApi.Domain.Bookings;
 namespace EventApi.Application.Bookings
 {
     public interface IBookingRepository

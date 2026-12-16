@@ -1,4 +1,4 @@
-﻿using EventApi.Models.Events;
+﻿using EventApi.Domain.Events;
 
 namespace EventApi.Application.Events
 {

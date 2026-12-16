@@ -1,4 +1,4 @@
-﻿using EventApi.Models.Bookings;
+﻿using EventApi.Domain.Bookings;
 using System.Diagnostics.CodeAnalysis;
 
 namespace EventApi.Application.Bookings

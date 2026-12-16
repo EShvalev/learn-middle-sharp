@@ -1,4 +1,4 @@
-﻿namespace EventApi.Models.Exceptions
+﻿namespace EventApi.Domain.Exceptions
 {
     public sealed class ValidationException : Exception
     {

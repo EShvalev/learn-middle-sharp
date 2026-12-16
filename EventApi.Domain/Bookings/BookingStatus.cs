@@ -1,4 +1,4 @@
-﻿namespace EventApi.Models.Bookings
+﻿namespace EventApi.Domain.Bookings
 {
     public enum BookingStatus
     {

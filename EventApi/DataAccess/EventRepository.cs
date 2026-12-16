@@ -1,6 +1,6 @@
 ﻿using EventApi.Application;
 using EventApi.Application.Events;
-using EventApi.Models.Events;
+using EventApi.Domain.Events;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventApi.DataAccess

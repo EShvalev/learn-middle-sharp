@@ -1,6 +1,6 @@
 ﻿using EventApi.Application.Events;
-using EventApi.Models.Bookings;
-using EventApi.Models.Events;
+using EventApi.Domain.Bookings;
+using EventApi.Domain.Events;
 
 namespace EventApi.Application.Bookings
 {

@@ -1,6 +1,6 @@
 ﻿using EventApi.Presentation.Extensions;
 using EventApi.Application.Exceptions;
-using EventApi.Models.Exceptions;
+using EventApi.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EventApi.Presentation

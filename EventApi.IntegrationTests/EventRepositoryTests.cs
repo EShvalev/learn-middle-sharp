@@ -1,6 +1,6 @@
 ﻿using EventApi.Application.Events;
 using EventApi.DataAccess;
-using EventApi.Models.Events;
+using EventApi.Domain.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

@@ -1,7 +1,7 @@
-﻿using EventApi.Models.Bookings;
-using EventApi.Models.Exceptions;
+﻿using EventApi.Domain.Bookings;
+using EventApi.Domain.Exceptions;
 
-namespace EventApi.Models.Events
+namespace EventApi.Domain.Events
 {
     public class Event
     {

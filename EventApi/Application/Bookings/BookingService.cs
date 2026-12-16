@@ -1,7 +1,7 @@
 ﻿using EventApi.Application.Events;
 using EventApi.Application.Exceptions;
 using EventApi.DataAccess;
-using EventApi.Models.Bookings;
+using EventApi.Domain.Bookings;
 
 namespace EventApi.Application.Bookings
 {

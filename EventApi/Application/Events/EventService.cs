@@ -1,7 +1,7 @@
 ﻿using EventApi.Application.Exceptions;
 using EventApi.DataAccess;
-using EventApi.Models.Events;
-using EventApi.Models.Exceptions;
+using EventApi.Domain.Events;
+using EventApi.Domain.Exceptions;
 
 namespace EventApi.Application.Events
 {
