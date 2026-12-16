@@ -1,4 +1,4 @@
-﻿namespace EventApi.DataAccess
+﻿namespace EventApi.Application.Common
 {
     public interface IUnitOfWork : IAsyncDisposable, IDisposable
     {

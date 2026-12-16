@@ -1,5 +1,5 @@
-﻿using EventApi.Application.Events;
-using EventApi.DataAccess;
+﻿using EventApi.Application.Common;
+using EventApi.Application.Events;
 using EventApi.Domain.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

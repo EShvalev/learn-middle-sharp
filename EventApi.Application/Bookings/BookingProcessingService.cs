@@ -1,6 +1,9 @@
 ﻿using EventApi.Application.Events;
 using EventApi.Domain.Bookings;
 using EventApi.Domain.Events;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace EventApi.Application.Bookings
 {

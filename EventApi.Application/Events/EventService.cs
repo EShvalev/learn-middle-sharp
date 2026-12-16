@@ -1,7 +1,8 @@
-﻿using EventApi.Application.Exceptions;
-using EventApi.DataAccess;
+﻿using EventApi.Application.Common;
+using EventApi.Application.Exceptions;
 using EventApi.Domain.Events;
 using EventApi.Domain.Exceptions;
+using Microsoft.Extensions.Logging;
 
 namespace EventApi.Application.Events
 {

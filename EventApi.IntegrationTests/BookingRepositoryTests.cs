@@ -1,6 +1,6 @@
 ﻿using EventApi.Application.Bookings;
+using EventApi.Application.Common;
 using EventApi.Application.Events;
-using EventApi.DataAccess;
 using EventApi.Domain.Bookings;
 using EventApi.Domain.Events;
 using Microsoft.EntityFrameworkCore;

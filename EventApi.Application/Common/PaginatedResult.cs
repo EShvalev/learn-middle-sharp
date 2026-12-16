@@ -1,4 +1,4 @@
-﻿namespace EventApi.Application
+﻿namespace EventApi.Application.Common
 {
     public sealed record PaginatedResult<T>
     {

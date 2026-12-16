@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.Storage;
+﻿using EventApi.Application.Common;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EventApi.DataAccess
 {
