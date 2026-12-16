@@ -17,4 +17,25 @@
             };
         }
     }
+
+    public sealed class ValidationErrors
+    {
+        private readonly Dictionary<string, ICollection<string>> _errors = new();
+
+        public void Add(string field, string message)
+        {
+            if (!_errors.TryGetValue(field, out var list))
+            {
+                list = [];
+                _errors[field] = list;
+            }
+            list.Add(message);
+        }
+
+        public void ThrowIfAny()
+        {
+            if (_errors.Count > 0)
+                throw new ValidationException(_errors);
+        }
+    }
 }

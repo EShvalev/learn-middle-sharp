@@ -17,6 +17,7 @@ namespace EventApi.DataAccess
         public async Task<PaginatedResult<Event>> GetByFiltersAsync(string? title, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct = default)
         {
             var query = _context.Events
+                .AsNoTracking()
                 .AsQueryable();
 
             // По замечанию из ревью 2 спринта, не применяем этот фильтр также если строка пустая

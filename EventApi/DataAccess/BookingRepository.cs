@@ -13,13 +13,13 @@ namespace EventApi.DataAccess
             _context = context;
         }
 
-        public async Task<List<Booking>> GetAllAsync(CancellationToken ct = default) =>
+        public async Task<IReadOnlyList<Booking>> GetAllAsync(CancellationToken ct = default) =>
             await _context.Bookings
                 .AsNoTracking()
                 .AsQueryable()
                 .ToListAsync(ct);
 
-        public async Task<List<Booking>> GetByStatusAsync(BookingStatus status, CancellationToken ct = default) =>
+        public async Task<IReadOnlyList<Booking>> GetByStatusAsync(BookingStatus status, CancellationToken ct = default) =>
             await _context.Bookings
                 .AsNoTracking()
                 .AsQueryable()

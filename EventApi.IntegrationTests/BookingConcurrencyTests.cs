@@ -51,8 +51,7 @@ namespace EventApi.IntegrationTests
                 description: "Звезды мирового джаза",
                 startAt: DateTimeOffset.Parse("2026-10-09T19:00:00+03").UtcDateTime,
                 endAt: DateTimeOffset.Parse("2026-10-09T21:00:00+03").UtcDateTime,
-                totalSeats: totalSeats,
-                withValidation: true
+                totalSeats: totalSeats
             );
 
             await eventRepo.CreateAsync(evnt);

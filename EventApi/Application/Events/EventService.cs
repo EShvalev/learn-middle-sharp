@@ -62,8 +62,7 @@ namespace EventApi.Application.Events
                 description: dto.Description,
                 startAt: dto.StartAt,
                 endAt: dto.EndAt,
-                totalSeats: dto.TotalSeats,
-                withValidation: true
+                totalSeats: dto.TotalSeats
             );
 
             var created = await _eventRepository.CreateAsync(evnt, ct);
@@ -84,8 +83,7 @@ namespace EventApi.Application.Events
                 title: dto.Title,
                 description: dto.Description,
                 startAt: dto.StartAt,
-                endAt: dto.EndAt,
-                withValidation: true
+                endAt: dto.EndAt
             );
 
             await _unitOfWork.SaveChangesAsync(ct);

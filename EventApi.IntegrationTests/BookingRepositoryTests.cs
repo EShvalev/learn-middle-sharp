@@ -50,8 +50,7 @@ namespace EventApi.IntegrationTests
                 description: description,
                 startAt: !string.IsNullOrEmpty(startAt) ? DateTimeOffset.Parse(startAt).UtcDateTime : null,
                 endAt: !string.IsNullOrEmpty(endAt) ? DateTimeOffset.Parse(endAt).UtcDateTime : null,
-                totalSeats: totalSeats,
-                withValidation: true
+                totalSeats: totalSeats
             );
 
             await eventRepo.CreateAsync(evnt);
@@ -71,8 +70,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
             var booking = Booking.Create(evnt.Id);
 
@@ -101,8 +99,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
             var booking = Booking.Create(evnt.Id);
 
@@ -130,8 +127,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
             Booking booking = null!;
 
@@ -326,8 +322,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
             Booking booking = null!;
 
@@ -405,8 +400,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
             Booking booking = null!;
 
