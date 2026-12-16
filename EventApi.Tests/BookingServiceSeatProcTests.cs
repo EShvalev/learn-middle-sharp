@@ -1,6 +1,6 @@
 ﻿using EventApi.Application.Bookings;
 using EventApi.Application.Exceptions;
-using EventApi.DataAccess.Persistence;
+using EventApi.Infrastructure.Persistence;
 using EventApi.Domain.Bookings;
 using EventApi.Domain.Events;
 using Microsoft.Extensions.DependencyInjection;

@@ -4,8 +4,8 @@ using EventApi.Application.Bookings;
 using EventApi.Application.Events;
 using EventApi.Application.Exceptions;
 using EventApi.Domain.Bookings;
+using EventApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using EventApi.DataAccess.Persistence;
 
 namespace EventApi.Tests
 {

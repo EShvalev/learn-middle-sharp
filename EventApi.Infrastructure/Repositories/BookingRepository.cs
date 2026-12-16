@@ -1,9 +1,9 @@
 ﻿using EventApi.Application.Bookings;
-using EventApi.DataAccess.Persistence;
+using EventApi.Infrastructure.Persistence;
 using EventApi.Domain.Bookings;
 using Microsoft.EntityFrameworkCore;
 
-namespace EventApi.DataAccess.Repositories
+namespace EventApi.Infrastructure.Repositories
 {
     public class BookingRepository : IBookingRepository
     {

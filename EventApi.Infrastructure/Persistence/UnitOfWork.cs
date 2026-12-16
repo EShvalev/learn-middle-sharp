@@ -1,7 +1,7 @@
 ﻿using EventApi.Application.Common;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace EventApi.DataAccess.Persistence
+namespace EventApi.Infrastructure.Persistence
 {
     public sealed class UnitOfWork : IUnitOfWork
     {

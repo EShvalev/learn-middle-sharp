@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace EventApi.DataAccess.Configurations
+namespace EventApi.Infrastructure.Configurations
 {
     public class BookingConfiguration : IEntityTypeConfiguration<Booking>
     {

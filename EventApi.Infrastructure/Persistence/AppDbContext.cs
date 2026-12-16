@@ -2,7 +2,7 @@
 using EventApi.Domain.Events;
 using Microsoft.EntityFrameworkCore;
 
-namespace EventApi.DataAccess.Persistence
+namespace EventApi.Infrastructure.Persistence
 {
     public sealed class AppDbContext : DbContext
     {

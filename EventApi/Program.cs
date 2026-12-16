@@ -1,13 +1,7 @@
 using EventApi.Application;
-using EventApi.Application.Bookings;
-using EventApi.Application.Common;
-using EventApi.Application.Events;
-using EventApi.DataAccess.Persistence;
-using EventApi.DataAccess.Repositories;
 using EventApi.Infrastructure;
 using EventApi.Presentation;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace EventApi;
 
