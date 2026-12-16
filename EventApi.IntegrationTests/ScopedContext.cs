@@ -1,4 +1,4 @@
-﻿using EventApi.DataAccess;
+﻿using EventApi.DataAccess.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EventApi.IntegrationTests

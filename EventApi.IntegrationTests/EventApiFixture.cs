@@ -1,7 +1,8 @@
 ﻿using EventApi.Application.Bookings;
 using EventApi.Application.Common;
 using EventApi.Application.Events;
-using EventApi.DataAccess;
+using EventApi.DataAccess.Persistence;
+using EventApi.DataAccess.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -64,7 +65,7 @@ namespace EventApi.IntegrationTests
             // Регистрируем AppDbContext
             services.AddDbContext<AppDbContext>(options =>
                 options
-                .UseNpgsql(_postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly("EventApi"))
+                .UseNpgsql(_postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
                 .UseSnakeCaseNamingConvention());
 
             // Собственные сервисы, взаимодействие которых тестируем
@@ -93,7 +94,7 @@ namespace EventApi.IntegrationTests
         public AppDbContext CreateContext()
         {
             var options = new DbContextOptionsBuilder<AppDbContext>()
-                .UseNpgsql(_postgres.GetConnectionString())
+                .UseNpgsql(_postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
                 .UseSnakeCaseNamingConvention()
                 .Options;
 

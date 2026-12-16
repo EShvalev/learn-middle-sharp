@@ -2,7 +2,8 @@
 using EventApi.Application.Bookings;
 using EventApi.Application.Common;
 using EventApi.Application.Events;
-using EventApi.DataAccess;
+using EventApi.DataAccess.Persistence;
+using EventApi.DataAccess.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

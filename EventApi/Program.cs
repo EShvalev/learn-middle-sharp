@@ -2,7 +2,9 @@ using EventApi.Application;
 using EventApi.Application.Bookings;
 using EventApi.Application.Common;
 using EventApi.Application.Events;
-using EventApi.DataAccess;
+using EventApi.DataAccess.Persistence;
+using EventApi.DataAccess.Repositories;
+using EventApi.Infrastructure;
 using EventApi.Presentation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +16,11 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+
+        // 1. Composition Root: подключаем слои Application и Infrastructure
+        builder.Services
+            .AddApplication()
+            .AddInfrastructure(builder.Configuration, builder.Environment);
 
         // Add services to the container.
         builder.Services.AddControllers()
@@ -51,33 +58,6 @@ public class Program
 
         builder.Services.AddOpenApi(); //вместо AddSwaggerGen();
 
-        // Регистрируем свои сервисы
-        builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-        builder.Services.AddScoped<IEventRepository, EventRepository>();
-        builder.Services.AddScoped<IBookingRepository, BookingRepository>();
-        builder.Services.AddScoped<IEventService, EventService>();
-        builder.Services.AddScoped<IBookingService, BookingService>();
-
-        builder.Services.AddHostedService<BookingProcessingService>();
-
-        // Регистрируем AppDbContext
-        // Замечание: используем snake_case naming convention для генерации имен в БД PostgreSQL (это стандарт для данной СУБД).
-        var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-        builder.Services.AddDbContext<AppDbContext>(options =>
-            {
-                options
-                    .UseNpgsql(connectionString)
-                    .UseSnakeCaseNamingConvention()
-                    //.LogTo(Console.WriteLine, new[] { DbLoggerCategory.Database.Command.Name })
-                    ;
-
-                if (builder.Environment.IsDevelopment())
-                {
-                    options
-                        .EnableDetailedErrors()
-                        .EnableSensitiveDataLogging();
-                }
-            });
 
         var app = builder.Build();
 
@@ -92,19 +72,7 @@ public class Program
         }
 
         // Гарантируем создание объектов БД, если еще не созданы
-        try
-        {
-            using (var scope = app.Services.CreateScope())
-            {
-                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                db.Database.Migrate();
-            }
-        }
-        catch (Exception ex)
-        {
-            app.Logger.LogCritical(ex, "Не удалось подключиться к БД при запуске приложения. Проверьте, запущен ли docker контейнер БД.");
-            throw;
-        }
+        app.Services.ApplyMigrations();
 
         app.UseHttpsRedirection();
 

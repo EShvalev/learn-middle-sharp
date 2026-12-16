@@ -1,9 +1,10 @@
 ﻿using EventApi.Application.Common;
 using EventApi.Application.Events;
+using EventApi.DataAccess.Persistence;
 using EventApi.Domain.Events;
 using Microsoft.EntityFrameworkCore;
 
-namespace EventApi.DataAccess
+namespace EventApi.DataAccess.Repositories
 {
     public class EventRepository : IEventRepository
     {
