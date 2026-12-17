@@ -1,6 +1,6 @@
-﻿using EventApi.Application.Events;
-using EventApi.DataAccess;
-using EventApi.Models.Events;
+﻿using EventApi.Application.Common;
+using EventApi.Application.Events;
+using EventApi.Domain.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -47,8 +47,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
 
             // Act
@@ -89,8 +88,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
 
             // Act
@@ -126,8 +124,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
 
             // Act
@@ -138,8 +135,7 @@ namespace EventApi.IntegrationTests
                 title: "Тестовое событие (обновлено)",
                 description: "описание...  (обновлено)",
                 startAt: ToUtcDateTime("2026-12-11T12:00+3:00"),
-                endAt: ToUtcDateTime("2026-12-11T15:00+3:00"),
-                withValidation: true
+                endAt: ToUtcDateTime("2026-12-11T15:00+3:00")
             );
 
             await _unitOfWork.SaveChangesAsync();
@@ -179,8 +175,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
 
             // Act
@@ -222,8 +217,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
 
             // Act
@@ -260,8 +254,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: 20,
-                withValidation: true
+                totalSeats: 20
             );
 
             // Act
@@ -302,8 +295,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: initSeats,
-                withValidation: true
+                totalSeats: initSeats
             );
 
             // Act
@@ -334,8 +326,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: initSeats,
-                withValidation: true
+                totalSeats: initSeats
             );
 
             // Act
@@ -366,8 +357,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: initSeats,
-                withValidation: true
+                totalSeats: initSeats
             );
 
             // Act
@@ -411,8 +401,7 @@ namespace EventApi.IntegrationTests
                 description: "описание...",
                 startAt: ToUtcDateTime("2026-12-10T12:00+3:00"),
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
-                totalSeats: initSeats,
-                withValidation: true
+                totalSeats: initSeats
             );
 
             // Act

@@ -1,0 +1,121 @@
+﻿using EventApi.Application.Common;
+using EventApi.Application.Events;
+using EventApi.Domain.Bookings;
+using EventApi.Domain.Exceptions;
+using Microsoft.Extensions.Logging;
+
+namespace EventApi.Application.Bookings
+{
+    public class BookingService : IBookingService
+    {
+        private readonly IEventRepository _eventRepository;
+        private readonly IBookingRepository _bookingRepository;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ILogger<BookingService> _logger;
+
+        public BookingService(
+            IEventRepository eventRepository,
+            IBookingRepository bookingRepository,
+            IUnitOfWork unitOfWork,
+            ILogger<BookingService> logger
+            )
+        {
+            _eventRepository = eventRepository;
+            _bookingRepository = bookingRepository;
+            _unitOfWork = unitOfWork;
+            _logger = logger;
+        }
+
+        public async Task<BookingDto> CreateBookingAsync(Guid eventId, CancellationToken ct = default)
+        {
+            Booking booking;
+
+            // Заменил lock на транзакцию
+            await _unitOfWork.BeginTransactionAsync(ct);
+            try
+            {
+                var isFound = await _eventRepository.ExistsAsync(eventId, ct);
+                if (!isFound)
+                    throw new NotFoundException($"Событие {eventId} не найдено. Бронирование по нему не создано.");
+
+                var isReserved = await _eventRepository.TryReserveSeatsAsync(eventId, 1, ct);
+                if (!isReserved)
+                    throw new NoAvailableSeatsException("Недостаточно свободных мест для этого бронирования");
+
+                booking = Booking.Create(eventId);
+                await _bookingRepository.CreateAsync(booking, ct);
+
+                await _unitOfWork.SaveChangesAsync(ct);
+                await _unitOfWork.CommitTransactionAsync(ct);
+            }
+            catch
+            {
+                await _unitOfWork.RollbackTransactionAsync(ct);
+                throw;
+            }
+
+            _logger.LogInformation("Создано бронирование {BookingId} на событие {EventId}.", booking.Id, booking.EventId);
+            return new BookingDto(booking);
+        }
+
+        public async Task<BookingDto> ConfirmBookingAsync(Guid id, CancellationToken ct = default)
+        {
+            var booking = await _bookingRepository.GetByIdAsync(id, ct);
+            if (booking == null)
+                throw new NotFoundException($"Бронирование {id} не найдено.");
+
+            booking.Confirm();
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return new BookingDto(booking);
+        }
+
+        public async Task<BookingDto> RejectBookingAsync(Guid id, CancellationToken ct = default)
+        {
+            var booking = await _bookingRepository.GetByIdAsync(id, ct);
+            if (booking == null)
+                throw new NotFoundException($"Бронирование {id} не найдено.");
+
+            // Заменил lock на транзакцию
+            await _unitOfWork.BeginTransactionAsync(ct);
+            try
+            {
+                booking.Reject();
+
+                var isFound = await _eventRepository.ExistsAsync(booking.EventId, ct);
+                if (isFound)
+                    await _eventRepository.TryReleaseSeatsAsync(booking.EventId, 1, ct);
+
+                await _unitOfWork.SaveChangesAsync(ct);
+                await _unitOfWork.CommitTransactionAsync(ct);
+            }
+            catch
+            {
+                await _unitOfWork.RollbackTransactionAsync(ct);
+                throw;
+            }
+
+            return new BookingDto(booking);
+        }
+
+        public async Task<BookingDto> GetBookingByIdAsync(Guid id, CancellationToken ct = default)
+        {
+            var booking = await _bookingRepository.GetByIdAsync(id, ct);
+            if (booking == null)
+                throw new NotFoundException(string.Format("Бронирование {0} не найдено.", id));
+
+            return new BookingDto(booking);
+        }
+
+        public async Task<List<BookingDto>> GetBookingsAsync(CancellationToken ct = default)
+        {
+            // Список всех бронирований
+            var bookings = await _bookingRepository.GetAllAsync(ct);
+            var dtos = bookings.Select(b => new BookingDto(b))
+                .ToList();
+
+            return dtos;
+        }
+    }
+}

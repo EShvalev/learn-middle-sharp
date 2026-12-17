@@ -1,9 +1,13 @@
-﻿using EventApi.Application.Bookings;
+﻿using EventApi.Application;
+using EventApi.Infrastructure;
 using EventApi.Application.Events;
-using EventApi.DataAccess;
+using EventApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Configuration;
 using System.Text;
 using Testcontainers.PostgreSql;
 
@@ -60,27 +64,32 @@ namespace EventApi.IntegrationTests
                 builder.SetMinimumLevel(LogLevel.Warning); // Минимальный уровень
             });
 
-            // Регистрируем AppDbContext
-            services.AddDbContext<AppDbContext>(options =>
-                options
-                .UseNpgsql(_postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly("EventApi"))
-                .UseSnakeCaseNamingConvention());
+            // Задаем конфигурацию
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:DefaultConnection"] = _postgres.GetConnectionString()
+                })
+                .Build();
 
-            // Собственные сервисы, взаимодействие которых тестируем
-            services.AddScoped<IUnitOfWork, UnitOfWork>();
-            services.AddScoped<IEventRepository, EventRepository>();
-            services.AddScoped<IBookingRepository, BookingRepository>();
-            services.AddScoped<IEventService, EventService>();
-            services.AddScoped<IBookingService, BookingService>();
-            services.AddHostedService<BookingProcessingService>();
+            // Задаем окружение 
+            var environment = new HostingEnvironment
+            {
+                EnvironmentName = Environments.Development
+            };
+
+            // Подключаем реальные слои без дублирования кода регистрации
+            services.AddApplication();
+            services.AddInfrastructure(configuration, environment);
 
             // Создаем сервис провайдер
             serviceProvider = services.BuildServiceProvider();
 
             // Применяем миграции
-            await using var scope = serviceProvider.CreateAsyncScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await dbContext.Database.MigrateAsync();
+            serviceProvider.ApplyMigrations();
+            //await using var scope = serviceProvider.CreateAsyncScope();
+            //var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            //await dbContext.Database.MigrateAsync();
         }
 
         public async Task DisposeAsync()
@@ -92,7 +101,7 @@ namespace EventApi.IntegrationTests
         public AppDbContext CreateContext()
         {
             var options = new DbContextOptionsBuilder<AppDbContext>()
-                .UseNpgsql(_postgres.GetConnectionString())
+                .UseNpgsql(_postgres.GetConnectionString(), npgsql => npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
                 .UseSnakeCaseNamingConvention()
                 .Options;
 

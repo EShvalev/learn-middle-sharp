@@ -1,10 +1,14 @@
 ﻿using EventApi.Application;
-using EventApi.Application.Bookings;
 using EventApi.Application.Events;
-using EventApi.DataAccess;
+using EventApi.Infrastructure;
+using EventApi.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging;
 using System.Text;
 
@@ -16,7 +20,7 @@ namespace EventApi.Tests
     public class EventApiFixture : IDisposable
     {
         private readonly string connectionString;
-        private readonly SqliteConnection connection;
+        private readonly SqliteConnection keepAliveConnection;
         private readonly DbContextOptions<AppDbContext> options;
         public ServiceProvider serviceProvider { get; set; }
 
@@ -53,41 +57,69 @@ namespace EventApi.Tests
                 builder.SetMinimumLevel(LogLevel.Information); // Минимальный уровень
             });
 
-            // Для юнит тестов используем SqlLite (версия "в памяти"), инициализируем ее соединение и контекст
-            var dbName = $"TestDb_{Guid.NewGuid():N}";
-            connectionString = $"DataSource={dbName};Mode=Memory;Cache=Shared;Default Timeout=30";
-            connection = new SqliteConnection(connectionString);
-            //connection = new SqliteConnection("DataSource=:memory:");
-            connection.Open();
+            // Задаем конфигурацию
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    // В AddInfrastructure есть проверка на наличие строки подключения, 
+                    // нужно передать заглушку, чтобы метод не упал с исключением до подмены
+                    ["ConnectionStrings:DefaultConnection"] = "Host=dummy;Database=dummy"
+                })
+                .Build();
 
+            // Задаем окружение 
+            var environment = new HostingEnvironment
+            {
+                EnvironmentName = Environments.Development
+            };
+
+            // Подключаем реальные слои без дублирования кода регистрации
+            services.AddApplication();
+            services.AddInfrastructure(configuration, environment);
+
+            // Удаляем регистрацию PostgreSQL DbContext и его настроек
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<AppDbContext>();
+
+            // Удаляем провайдер EFCore для предотвращения ошибки "Only a single database provider can be registered in a service provider".
+            // При добавлении AppDbContext с SQLite он будет перерегистрирован заново уже без конфликта.
+            var efServices = services.Where(d => d.ServiceType.Namespace?.StartsWith("Microsoft.EntityFrameworkCore") == true).ToList();
+            foreach (var service in efServices)
+            {
+                services.Remove(service);
+            }
+
+            // Для юнит тестов используем SQLite (версия "в памяти"), инициализируем ее соединение и контекст
+            var dbName = $"TestDb_{Guid.NewGuid():N}";
+            connectionString = $"DataSource={dbName};Mode=Memory;Cache=Shared;Default Timeout=30"; // вместо "DataSource=:memory:"
+
+            // Это постоянно открытое подключение нужно, чтобы БД SQLite оставлась в памяти, а не удалялась после первого обращения
+            keepAliveConnection = new SqliteConnection(connectionString);
+            keepAliveConnection.Open();
+
+            // Инициализируем options для последующего вызова CreateContext (см. ниже)
             options = new DbContextOptionsBuilder<AppDbContext>()
-                .UseSqlite(connection)
+                .UseSqlite(connectionString)
                 .Options;
+
+            // Регистрируем DbContext заново уже с SQLite и перехватчиками
             services.AddDbContext<AppDbContext>(options =>
                 options
                 .UseSqlite(connectionString)
-                .AddInterceptors(new SqliteLowerFunctionInterceptor())); // Для корректной работы с кириллицей в SqlLite
+                .AddInterceptors(new SqliteLowerFunctionInterceptor())); // Для корректной работы с кириллицей в SQLite
 
-            // 06.12.2026: отказался от EF.InMemory провадера в пользу SqlLite, т.к. последний это полноценная БД и умеет работать с транзакциями + транслирует больше методов 
-            // (например, )
+            // 06.12.2026: отказался от EF.InMemory провайдера в пользу SQLite, т.к. последний это полноценная БД и умеет работать с транзакциями + транслирует больше методов 
+            // (например, ExecuteUpdateAsync)
             //// БД контекст (отдельная БД для каждого тестового класса, обеспечивается уникальным именем)
             //var dbName = Guid.NewGuid().ToString();
             //services.AddDbContext<AppDbContext>(options => options
             //    .UseInMemoryDatabase(dbName)
             //    .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
 
-            // Собственные сервисы, взаимодействие которых тестируем
-            services.AddScoped<IUnitOfWork, UnitOfWork>();
-            services.AddScoped<IEventRepository, EventRepository>();
-            services.AddScoped<IBookingRepository, BookingRepository>();
-            services.AddScoped<IEventService, EventService>();
-            services.AddScoped<IBookingService, BookingService>();
-            services.AddHostedService<BookingProcessingService>();
-
             // Создаем сервис провайдер
             serviceProvider = services.BuildServiceProvider();
 
-            // Инициализируем схему БД и заполняем тестовую коллеекцию событий
+            // Инициализируем схему БД и заполняем тестовую коллекцию событий
             ResetAndSeed();
 
             Console.WriteLine("EventApiFixture() constructor called.");
@@ -96,7 +128,7 @@ namespace EventApi.Tests
         public void Dispose()
         {
             serviceProvider.Dispose();
-            connection.Dispose();
+            keepAliveConnection.Dispose();
         }
 
         public AppDbContext CreateContext() => new(options);

@@ -2,9 +2,9 @@
 using Microsoft.Extensions.Hosting;
 using EventApi.Application.Bookings;
 using EventApi.Application.Events;
-using EventApi.Application.Exceptions;
-using EventApi.DataAccess;
-using EventApi.Models.Bookings;
+using EventApi.Domain.Bookings;
+using EventApi.Domain.Exceptions;
+using EventApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventApi.Tests

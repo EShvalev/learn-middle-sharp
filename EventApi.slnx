@@ -2,6 +2,9 @@
   <Folder Name="/Элементы решения/">
     <File Path="README.md" />
   </Folder>
+  <Project Path="EventApi.Application/EventApi.Application.csproj" Id="421b8b33-5d48-4d1d-8492-cec727dd8a0a" />
+  <Project Path="EventApi.Domain/EventApi.Domain.csproj" Id="492e68be-8761-4f78-84bb-cff2168f640f" />
+  <Project Path="EventApi.Infrastructure/EventApi.Infrastructure.csproj" Id="2ea635bb-cf37-433e-886a-c9f2e1edcb3f" />
   <Project Path="EventApi.IntegrationTests/EventApi.IntegrationTests.csproj" Id="28d007d8-6464-48f9-aafe-d845971447af" />
   <Project Path="EventApi.Tests/EventApi.Tests.csproj" Id="1b5e9877-a1b1-4be5-af6a-2ed37e555518" />
   <Project Path="EventApi/EventApi.csproj" />

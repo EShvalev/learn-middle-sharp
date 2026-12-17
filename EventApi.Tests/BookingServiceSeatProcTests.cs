@@ -1,8 +1,8 @@
 ﻿using EventApi.Application.Bookings;
-using EventApi.Application.Exceptions;
-using EventApi.DataAccess;
-using EventApi.Models.Bookings;
-using EventApi.Models.Events;
+using EventApi.Infrastructure.Persistence;
+using EventApi.Domain.Bookings;
+using EventApi.Domain.Events;
+using EventApi.Domain.Exceptions;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
 
@@ -40,8 +40,7 @@ namespace EventApi.Tests
                 description: "Звезды мирового джаза",
                 startAt: DateTimeOffset.Parse("2026-10-09T19:00:00+03").UtcDateTime,
                 endAt: DateTimeOffset.Parse("2026-10-09T21:00:00+03").UtcDateTime,
-                totalSeats: totalSeats,
-                withValidation: true
+                totalSeats: totalSeats
             );
 
             await _dbContext.Events.AddAsync(evnt);
