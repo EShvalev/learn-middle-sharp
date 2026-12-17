@@ -1,7 +1,7 @@
 ﻿using EventApi.Application.Common;
 using EventApi.Application.Events;
-using EventApi.Application.Exceptions;
 using EventApi.Domain.Bookings;
+using EventApi.Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 
 namespace EventApi.Application.Bookings

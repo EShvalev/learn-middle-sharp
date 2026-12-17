@@ -111,29 +111,29 @@ EventApi			# Корень решения EventApi
 	`docker compose up -d`
 
 	Данная команда создает контейнер eventapi-postgres с СУБД PostrgeSQL, в нем БД eventapi. 
-4. Начиная со спринта 6 схема данных создается путем применения EF миграций. Миграции создаются на основе описаний модели данных из папки DataAccess/Configurations с помощью команды
+4. Начиная со спринта 6 схема данных создается путем применения EF миграций. Миграции создаются на основе описаний модели данных из папки проекта EventApi.Infrastructure/Configurations с помощью команды
 
-    `dotnet ef migrations add <имя миграции>`
+    `dotnet ef migrations add <имя миграции> --project EventApi.Infrastructure --startup-project EventApi`
 
-   При этом сами миграции сохраняются в папке проекта EventApi/Migrations (там же сохраняется снепшот текущей модели данных).
+   При этом сами миграции сохраняются в папке проекта EventApi.Infrastructure/Migrations (там же сохраняется снепшот текущей модели данных).
 
    Для применения всех новых миграций в БД относительно текущего снепшота нужно запустить команду
 
-    `dotnet ef database update`
+    `dotnet ef database update --project EventApi.Infrastructure --startup-project EventApi`
 
    Для отката миграций в БД до заданной PreviousMigration нужно запусть команду
 
-    `dotnet ef database update <PreviousMigration>`
+    `dotnet ef database update <PreviousMigration> --project EventApi.Infrastructure --startup-project EventApi`
 
    Для полной очистки схемы БД нужно запусть команду
 
-    `dotnet ef database update 0`
+    `dotnet ef database update 0 --project EventApi.Infrastructure --startup-project EventApi`
 
    Для удаления последней созданной миграции из кода проекта нужно запусть команду
 
-    `dotnet ef migrations remove`
+    `dotnet ef migrations remove --project EventApi.Infrastructure --startup-project EventApi`
 
-   Команда стирает файлы последней миграции из папки Migrations и откатывает файл снимка модели (ModelSnapshot) к предыдущему состоянию.<br /> 
+   Команда стирает файлы последней миграции из папки EventApi.Infrastructure/Migrations и откатывает файл снимка модели (ModelSnapshot) к предыдущему состоянию.<br /> 
    **Замечание**: По умолчанию эта команда сработает только в том случае, если удаляемая миграция ещё не была применена к базе данных.
 5. При запуске приложения EventApi указанный ниже код последовательно применяет миграции из папки проекта EventApi.Infrastructure/Migrations в порядке их создания:
 
@@ -200,8 +200,8 @@ EventApi			# Корень решения EventApi
 **Замечание**: В спринте 6 реализована логика работы через репозитории и паттерн UnitOfWork с использованием транзакций и блокировки доступа средствами БД. 
 Ранее использовавшийся провайдер Microsoft.EntityFrameworkCore.InMemory не поддерживает транзакции и многие методы EF (например, ExecuteUpdateAsync). 
 Поэтому для корректной работы юнит тестов в проекте EventApi.Tests EF провайдер был заменен на Microsoft.EntityFrameworkCore.Sqlite.
-SqlLite запускается в конфигурации Mode=Memory;Cache=Shared, т.е. создает БД в памяти с разделяемым пулом подключений (нужно для конкурентных тестов).
-Также при создании AppDbContext SqlLite переопределяются дефолтные для этой БД методы конверсии строк между регистрами lower и upper на стандартные .NET ToLower и ToUpper,
+SQLite запускается в конфигурации Mode=Memory;Cache=Shared, т.е. создает БД в памяти с разделяемым пулом подключений (нужно для конкурентных тестов).
+Также при создании AppDbContext SQLite переопределяются дефолтные для этой БД методы конверсии строк между регистрами lower и upper на стандартные .NET ToLower и ToUpper,
 т.к. дефолтные методы не работают для кириллицы.
 
 ### Интеграционные тесты

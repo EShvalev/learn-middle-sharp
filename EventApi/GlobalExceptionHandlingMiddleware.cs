@@ -1,5 +1,4 @@
-﻿using EventApi.Application.Exceptions;
-using EventApi.Domain.Exceptions;
+﻿using EventApi.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using EventApi.Presentation.Extensions;
 

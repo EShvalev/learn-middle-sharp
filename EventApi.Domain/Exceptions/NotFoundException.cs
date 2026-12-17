@@ -1,4 +1,4 @@
-﻿namespace EventApi.Application.Exceptions
+﻿namespace EventApi.Domain.Exceptions
 {
     public class NotFoundException : Exception
     {

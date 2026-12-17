@@ -1,8 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using EventApi.Application.Bookings;
 
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-
 namespace EventApi.Presentation.Bookings
 {
     [Route("api/[controller]")]
@@ -17,7 +15,6 @@ namespace EventApi.Presentation.Bookings
             _bookingService = bookingService;
         }
 
-        // GET api/<BookingsController>
         [HttpGet()]
         [ProducesResponseType(typeof(List<BookingDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
@@ -27,7 +24,7 @@ namespace EventApi.Presentation.Bookings
             return Ok(bookings);
         }
 
-        // GET api/<BookingsController>/{id}
+        // Здесь id бронирования, а не события.
         [HttpGet("{id}")]
         [ProducesResponseType(typeof(BookingDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -38,7 +35,6 @@ namespace EventApi.Presentation.Bookings
             return Ok(booking);
         }
 
-        // POST api/events/{id}/book
         // Здесь id события, а не бронирования.
         [HttpPost("~/api/Events/{id}/book")]
         [ProducesResponseType(typeof(BookingCreateResponse), StatusCodes.Status202Accepted)]
