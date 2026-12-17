@@ -9,13 +9,10 @@ namespace EventApi.Presentation.Events
     public class EventsController : ControllerBase
     {
         private readonly IEventService _eventService;
-        private readonly ILogger<EventsController> _logger;
 
-        public EventsController(IEventService eventService,
-            ILogger<EventsController> logger)
+        public EventsController(IEventService eventService)
         {
             _eventService = eventService;
-            _logger = logger;
         }
 
         [HttpGet()]

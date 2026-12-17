@@ -11,15 +11,10 @@ namespace EventApi.Presentation.Bookings
     public class BookingsController : ControllerBase
     {
         private readonly IBookingService _bookingService;
-        private readonly ILogger<BookingService> _logger;
 
-        public BookingsController(
-            IBookingService bookingService,
-            ILogger<BookingService> logger
-            )
+        public BookingsController(IBookingService bookingService)
         {
             _bookingService = bookingService;
-            _logger = logger;
         }
 
         // GET api/<BookingsController>
