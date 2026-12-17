@@ -2,7 +2,6 @@
 using EventApi.Application.Events;
 using Microsoft.AspNetCore.Mvc;
 
-
 namespace EventApi.Presentation.Events
 {
     [Route("api/[controller]")]

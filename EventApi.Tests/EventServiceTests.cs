@@ -1,4 +1,4 @@
-﻿using EventApi.Application.Events;
+using EventApi.Application.Events;
 using EventApi.Application.Exceptions;
 using EventApi.Domain.Exceptions;
 using Microsoft.Extensions.DependencyInjection;

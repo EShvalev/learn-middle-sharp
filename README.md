@@ -39,6 +39,13 @@
 - реализовать интеграционные тесты с использованием PostgreSQL в Testcontainers
 - настроить изолированное тестовое окружение для работы с реальной базой данных
 
+## Спринт 7: "Рефакторинг архитектуры приложения"
+- разделить решение на четыре отдельных проекта по слоям Domain, Application, Infrastructure, Presentation
+- настроить зависимости между ними
+- перенести бизнес-логику из контроллеров (если там осталась) в Application и/или Domain
+- ввести интерфейсы портов в Application и реализовать адаптеры в Infrastructure
+- настроить DI-контейнер для подключения инфраструктурных реализаций через интерфейсы (composition root в Presentation)
+
 ## Как был создан
 - Среда разработки: VS 2026 Community Edition
 - Целевая платформа .NET 10.0
@@ -52,7 +59,10 @@
 
 ```
 EventApi			# Корень решения EventApi
-├── EventApi			# Основной проект 
+├── EventApi			# Основной проект (слой Presentaion): API контроллеры, GlobalExceptionHandler + маппинг ex->HTTP codes, composition root
+├── EventApi.Domain		# Библиотека классов слоя Domain: доменные сущности и перечисления, доменные исключения
+├── EventApi.Application	# Библиотека классов слоя Application: интерфейсы и реализации сервисов (use cases), интерфейсы портов (репозиториев), фоновый сервис, DTO
+├── EventApi.Infrastructure	# Библиотека классов слоя Infrastructure: реализации интерфейсов портов (репозиториев), AppdbContext, UnitOfWork, другие адаптеры к внешним системам
 ├── EventApi.Tests		# Проект юнит тестов
 └── EventApi.IntrgrationTests   # Проект интеграционных тестов
 ```

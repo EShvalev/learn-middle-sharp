@@ -1,9 +1,8 @@
 using EventApi.Application;
+using EventApi.Extensions;
 using EventApi.Infrastructure;
-using EventApi.Presentation;
-using Microsoft.AspNetCore.Mvc;
 
-namespace EventApi;
+namespace EventApi.Presentation;
 
 public class Program
 {
@@ -14,43 +13,8 @@ public class Program
         // 1. Composition Root: подключаем слои Application и Infrastructure
         builder.Services
             .AddApplication()
-            .AddInfrastructure(builder.Configuration, builder.Environment);
-
-        // Add services to the container.
-        builder.Services.AddControllers()
-            .ConfigureApiBehaviorOptions(options =>
-            {
-                // Оставляем автоматическую проверку валидации (options.SuppressModelStateInvalidFilter = true), настраиваем только единый формат ошибки + логирование.
-                options.InvalidModelStateResponseFactory = context =>
-                {
-                    var errors = context.ModelState
-                        .Where(kv => kv.Value?.Errors.Count > 0)
-                        .ToDictionary(
-                            kv => kv.Key,
-                            kv => string.Join(";", kv.Value!.Errors.Select(e => e.ErrorMessage)));
-
-                    var logger = context.HttpContext.RequestServices
-                        .GetRequiredService<ILogger<Program>>();
-
-                    var errorsString = string.Join(Environment.NewLine, errors.Select(kv => $"{kv.Key}: {kv.Value}"));
-
-                    logger.LogError("Ошибка валидации: {errors}", errorsString);
-
-                    var customResponse = new ProblemDetails
-                    {
-                        Status = StatusCodes.Status400BadRequest,
-                        Title = "Ошибка валидации (ModelState)",
-                        Detail = errorsString,
-                        Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
-                    };
-
-                    return new BadRequestObjectResult(customResponse);
-                };
-            });
-
-        builder.Services.AddAuthorization();
-
-        builder.Services.AddOpenApi(); //вместо AddSwaggerGen();
+            .AddInfrastructure(builder.Configuration, builder.Environment)
+            .AddPresentation();
 
 
         var app = builder.Build();
@@ -58,11 +22,10 @@ public class Program
         // Регистрируем глобальный обработчик ошибок
         app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 
-        // Configure the HTTP request pipeline.
+        // Если текущее окружение Development, выполняем настройку UI документации Swagger/OpenApi
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi(); //вместо UseSwagger();
-            app.UseSwaggerUI(c => c.SwaggerEndpoint("/openapi/v1.json", "Open Api V1"));
+            app.UseOpenApiDocumentation();
         }
 
         // Гарантируем создание объектов БД, если еще не созданы
