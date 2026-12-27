@@ -1,4 +1,6 @@
-﻿using EventApi.Presentation.Options;
+﻿using EventApi.Application.Common;
+using EventApi.Presentation.Options;
+using EventApi.Services;
 
 namespace EventApi.Presentation
 {
@@ -10,6 +12,10 @@ namespace EventApi.Presentation
             services.ConfigureOptions<ConfigureApiBehaviorOptions>();
             services.AddOpenApi();
             services.AddAuthorization();
+
+            // Регистрируем сервисы для запроса данных текущего пользователя
+            services.AddHttpContextAccessor();
+            services.AddScoped<ICurrentUser, CurrentUser>();
 
             return services;
         }

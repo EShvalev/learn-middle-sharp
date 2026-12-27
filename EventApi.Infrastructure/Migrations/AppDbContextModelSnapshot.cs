@@ -22,7 +22,7 @@ namespace EventApi.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("EventApi.Models.Bookings.Booking", b =>
+            modelBuilder.Entity("EventApi.Domain.Bookings.Booking", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -48,16 +48,23 @@ namespace EventApi.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_bookings");
 
                     b.HasIndex("EventId")
                         .HasDatabaseName("ix_bookings_event_id");
 
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_bookings_user_id");
+
                     b.ToTable("bookings", (string)null);
                 });
 
-            modelBuilder.Entity("EventApi.Models.Events.Event", b =>
+            modelBuilder.Entity("EventApi.Domain.Events.Event", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -96,19 +103,61 @@ namespace EventApi.Migrations
                     b.ToTable("events", (string)null);
                 });
 
-            modelBuilder.Entity("EventApi.Models.Bookings.Booking", b =>
+            modelBuilder.Entity("EventApi.Domain.Users.User", b =>
                 {
-                    b.HasOne("EventApi.Models.Events.Event", "Event")
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Login")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("login");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.HasKey("Id")
+                        .HasName("pk_users");
+
+                    b.HasIndex("Login")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_login");
+
+                    b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("EventApi.Domain.Bookings.Booking", b =>
+                {
+                    b.HasOne("EventApi.Domain.Events.Event", "Event")
                         .WithMany("Bookings")
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_bookings_events_event_id");
 
+                    b.HasOne("EventApi.Domain.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bookings_users_user_id");
+
                     b.Navigation("Event");
+
+                    b.Navigation("User");
                 });
 
-            modelBuilder.Entity("EventApi.Models.Events.Event", b =>
+            modelBuilder.Entity("EventApi.Domain.Events.Event", b =>
                 {
                     b.Navigation("Bookings");
                 });

@@ -25,10 +25,17 @@ namespace EventApi.Infrastructure.Configurations
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .IsRequired();
 
+            // Удаляем связанные брони при удалении события
             builder.HasOne(b => b.Event)
                 .WithMany(e => e.Bookings)
                 .HasForeignKey(b => b.EventId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Запрещаем удалять пользователя, если у него есть брони
+            builder.HasOne(b => b.User)
+                   .WithMany()
+                   .HasForeignKey(b => b.UserId)
+                   .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

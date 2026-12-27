@@ -13,7 +13,7 @@ namespace EventApi.Domain.Users
         private User() { }
 
         // Фабричный метод создания/инициализации
-        public User Create(string? login, string? passwordHash, UserRole? role)
+        public static User Create(string? login, string? passwordHash, UserRole? role)
         {
             var errors = new ValidationErrors();
             Validate(errors, login, passwordHash, role);

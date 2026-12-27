@@ -32,13 +32,11 @@ namespace EventApi.Infrastructure.Configurations
             builder.Property(e => e.AvailableSeats)
                 .IsRequired();
 
-            //builder.HasIndex(e => e.Title)
-            //    .IsUnique();
-
-            builder.HasMany(e => e.Bookings)
-                .WithOne(b => b.Event)
-                .HasForeignKey(b => b.EventId)
-                .OnDelete(DeleteBehavior.Cascade);
+            // 27.12.2026: в рамках рефакторинга убрал дублирующую настройку связи Booking-Event, т.к. она уже есть в BookingConfiguration
+            //builder.HasMany(e => e.Bookings)
+            //    .WithOne(b => b.Event)
+            //    .HasForeignKey(b => b.EventId)
+            //    .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

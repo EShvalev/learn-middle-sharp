@@ -1,5 +1,6 @@
 ﻿using EventApi.Domain.Bookings;
 using EventApi.Domain.Events;
+using EventApi.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventApi.Infrastructure.Persistence
@@ -10,6 +11,7 @@ namespace EventApi.Infrastructure.Persistence
 
         public DbSet<Event> Events => Set<Event>();
         public DbSet<Booking> Bookings => Set<Booking>();
+        public DbSet<User> Users => Set<User>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

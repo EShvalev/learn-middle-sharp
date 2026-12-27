@@ -27,6 +27,13 @@ namespace EventApi.Infrastructure.Repositories
                 .Where(b => b.Status == status)
                 .ToListAsync(ct);
 
+        public async Task<IReadOnlyList<Booking>> GetActiveByUserIdAsync(Guid userId, CancellationToken ct = default) =>
+            await _context.Bookings
+                .AsNoTracking()
+                .AsQueryable()
+                .Where(b => b.UserId == userId)
+                .ToListAsync(ct);
+
         public async Task<Booking?> GetByIdAsync(Guid bookingId, CancellationToken ct = default)
         {
             return await _context.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId, ct);
