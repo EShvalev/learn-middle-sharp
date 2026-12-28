@@ -41,6 +41,30 @@ namespace EventApi.Presentation.Extensions
                     Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
                 },
 
+                InvalidCredentialsException ex => new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Неверные учетные данные",
+                    Detail = ex.Message,
+                    Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+                },
+
+                UnauthenticatedException ex => new ProblemDetails
+                {
+                    Status = StatusCodes.Status401Unauthorized,
+                    Title = "Пользователь не аутентифицирован",
+                    Detail = ex.Message,
+                    Type = "https://tools.ietf.org/html/rfc9110#section-15.5.2"
+                },
+
+                PermissionDeniedException ex => new ProblemDetails
+                {
+                    Status = StatusCodes.Status403Forbidden,
+                    Title = "Недостаточно прав",
+                    Detail = ex.Message,
+                    Type = "https://tools.ietf.org/html/rfc9110#section-15.5.4"
+                },
+
                 NotFoundException ex => new ProblemDetails
                 {
                     Status = StatusCodes.Status404NotFound,
@@ -55,6 +79,22 @@ namespace EventApi.Presentation.Extensions
                     Title = "Недостаточно свободных мест",
                     Detail = ex.Message,
                     Type = "https://www.rfc-editor.org/info/rfc9110#section-15.5.10"
+                },
+
+                BookingLimitException ex => new ProblemDetails
+                {
+                    Status = StatusCodes.Status409Conflict,
+                    Title = "Превышен лимит бронирования",
+                    Detail = ex.Message,
+                    Type = "https://www.rfc-editor.org/info/rfc9110#section-15.5.10"
+                },
+
+                BookingPastEventException ex => new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Нельзя забронировать прошедшее событие",
+                    Detail = ex.Message,
+                    Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
                 },
 
                 ValidationException ex => new ProblemDetails()

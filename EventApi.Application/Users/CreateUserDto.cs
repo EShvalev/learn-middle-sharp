@@ -1,6 +1,5 @@
 ﻿using EventApi.Domain.Users;
 using System.ComponentModel.DataAnnotations;
-using System.Net.NetworkInformation;
 
 namespace EventApi.Application.Users
 {
@@ -12,7 +11,7 @@ namespace EventApi.Application.Users
         [Required(ErrorMessage = "Пароль пользователя обязателен.")]
         [MinLength(5, ErrorMessage = "Длина пароля не должна быть меньше 8.")]
         public string? Password { get; set; }
-        [Required(ErrorMessage = "Роль пользователя обязательна.")]
+        // Опциональное поле
         //[EnumDataType(typeof(UserRole), ErrorMessage = "Некорректная роль пользователя.")]
         public string? Role { get; set; }
 
@@ -31,5 +30,4 @@ namespace EventApi.Application.Users
             return errors;
         }
     }
-
 }

@@ -1,8 +1,11 @@
-﻿using EventApi.Application.Bookings;
-using EventApi.Application.Common;
+﻿using EventApi.Application.Common;
+using EventApi.Application.Bookings;
 using EventApi.Application.Events;
+using EventApi.Application.Users;
+using EventApi.Infrastructure.Authentication;
 using EventApi.Infrastructure.Persistence;
 using EventApi.Infrastructure.Repositories;
+using EventApi.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +47,13 @@ namespace EventApi.Infrastructure
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IEventRepository, EventRepository>();
             services.AddScoped<IBookingRepository, BookingRepository>();
+            services.AddScoped<IUserRepository, UserRepository>();
+
+            // Регистрируем типизированную секцию настроек JWT токена для использования в JwtTokenService
+            services.Configure<JwtConfigSettings>(configuration.GetSection("JwtSettings"));
+            // Регистрируем служебные сервисы, используемые для поддержки JWT аутентификации
+            services.AddScoped<ITokenService, JwtTokenService>();
+            services.AddSingleton<IPasswordHasher, Sha256PasswordHasher>();
 
             return services;
         }

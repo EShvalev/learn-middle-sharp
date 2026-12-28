@@ -30,11 +30,11 @@ namespace EventApi.Application.Users
             _logger = logger;
         }
 
-        public async Task<List<UserDto>> GetUsersAsync(CancellationToken ct = default)
+        public async Task<List<UserViewDto>> GetUsersAsync(CancellationToken ct = default)
         {
             // Список всех пользователей
             var users = await _userRepository.GetAllAsync(ct);
-            var dtos = users.Select(u => new UserDto(u))
+            var dtos = users.Select(u => new UserViewDto(u))
                 .ToList();
 
             return dtos;
@@ -44,16 +44,17 @@ namespace EventApi.Application.Users
         {
             var user = await _userRepository.GetByLoginAsync(login, ct);
             if (user == null)
-                throw new NotFoundException($"Пользователь {login} не найден.");
+                throw new InvalidCredentialsException("Неверный логин или пароль."); // используем имеенно этот тип исключения чтобы усложнить проблему при атаке перебором
 
             return new UserDto(user);
         }
 
-        public async Task<UserDto> RegisterUserAsync(CreateUserDto dto, CancellationToken ct = default)
+        public async Task<UserViewDto> RegisterUserAsync(CreateUserDto dto, CancellationToken ct = default)
         {
-            // Хешируем пароль (провки на не null и мин. длину DTO уже прошло на входе в контроллер)
+            // Хешируем пароль (проверки полей DTO на не-null и мин. длину были на входе в контроллер)
             var passwordHash = _passwordHasher.Hash(dto.Password!);
-            var userRole = Enum.Parse<UserRole>(dto.Role!, ignoreCase: true);
+            // Если роль не задана в dto, по умолчанию применяется UserRole.User
+            var userRole = dto.Role != null ? Enum.Parse<UserRole>(dto.Role!, ignoreCase: true) : UserRole.User;
 
             // Создаем пользователя
             var user = User.Create(
@@ -66,7 +67,7 @@ namespace EventApi.Application.Users
             await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("Зарегистрирован пользователь {UserId}.", created.Id);
-            return new UserDto(user);
+            return new UserViewDto(user);
         }
 
         public async Task<string> AuthenticateUserAsync(string login, string password, CancellationToken ct = default)
@@ -75,7 +76,7 @@ namespace EventApi.Application.Users
             var userDto = await GetUserByLoginAsync(login, ct);
 
             // Верифицируем пару (логин, пароль)
-            if (!_passwordHasher.Verify(login, password))
+            if (!_passwordHasher.Verify(password, userDto.PasswordHash))
                 throw new InvalidCredentialsException("Неверный логин или пароль.");
 
             // Создаем токен авторизации

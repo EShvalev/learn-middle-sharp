@@ -35,7 +35,7 @@ namespace EventApi.Domain.Users
             if (string.IsNullOrWhiteSpace(login))
                 errors.Add(nameof(Login), "Логин пользователя обязателен.");
 
-            if (!string.IsNullOrWhiteSpace(passwordHash))
+            if (string.IsNullOrWhiteSpace(passwordHash))
                 errors.Add(nameof(PasswordHash), "Пароль не может быть пустым.");
 
             if (!role.HasValue)

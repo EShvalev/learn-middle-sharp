@@ -14,7 +14,7 @@ public class Program
         builder.Services
             .AddApplication()
             .AddInfrastructure(builder.Configuration, builder.Environment)
-            .AddPresentation();
+            .AddPresentation(builder.Configuration);
 
 
         var app = builder.Build();

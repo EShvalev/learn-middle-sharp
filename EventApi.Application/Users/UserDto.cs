@@ -7,6 +7,7 @@ namespace EventApi.Application.Users
     {
         public required Guid Id { get; set; }
         public required string Login { get; set; }
+        public required string PasswordHash { get; set; }
         public required UserRole Role { get; set; }
 
         [SetsRequiredMembers]
@@ -14,6 +15,7 @@ namespace EventApi.Application.Users
         {
             Id = user.Id;
             Login = user.Login;
+            PasswordHash = user.PasswordHash;
             Role = user.Role;
         }
     }

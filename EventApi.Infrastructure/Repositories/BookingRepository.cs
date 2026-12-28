@@ -31,7 +31,7 @@ namespace EventApi.Infrastructure.Repositories
             await _context.Bookings
                 .AsNoTracking()
                 .AsQueryable()
-                .Where(b => b.UserId == userId)
+                .Where(b => b.UserId == userId && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed)) // активные статусы: (Pending, Confirmed)
                 .ToListAsync(ct);
 
         public async Task<Booking?> GetByIdAsync(Guid bookingId, CancellationToken ct = default)

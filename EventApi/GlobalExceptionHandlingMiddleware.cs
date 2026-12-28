@@ -63,9 +63,14 @@ namespace EventApi.Presentation
                 ArgumentException tex => tex.ToProblemDetails(),
                 InvalidOperationException tex => tex.ToProblemDetails(),
                 BookingStatusException tex => tex.ToProblemDetails(),
+                InvalidCredentialsException tex => tex.ToProblemDetails(),
+                UnauthenticatedException tex => tex.ToProblemDetails(),
+                PermissionDeniedException tex => tex.ToProblemDetails(),
                 NotFoundException tex => tex.ToProblemDetails(),
                 ValidationException tex => tex.ToProblemDetails(),
                 NoAvailableSeatsException tex => tex.ToProblemDetails(),
+                BookingLimitException tex => tex.ToProblemDetails(),
+                BookingPastEventException tex => tex.ToProblemDetails(),
                 _ => new ProblemDetails()
                 {
                     Status = StatusCodes.Status500InternalServerError,

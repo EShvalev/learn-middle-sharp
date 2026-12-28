@@ -34,7 +34,7 @@ namespace EventApi.Domain.Bookings
         public void Confirm()
         {
             if (Status != BookingStatus.Pending)
-                throw new BookingStatusException(string.Format("Данный переход между статусами бронирования запрещен: текущий {0}, новый {1}.", nameof(Status), nameof(BookingStatus.Confirmed)));
+                throw new BookingStatusException($"Данный переход между статусами бронирования запрещен: текущий {Status}, новый {BookingStatus.Confirmed}."); ;
 
             Status = BookingStatus.Confirmed;
             ProcessedAt = DateTime.UtcNow;
@@ -43,7 +43,7 @@ namespace EventApi.Domain.Bookings
         public void Reject()
         {
             if (Status == BookingStatus.Rejected)
-                throw new BookingStatusException(string.Format("Данный переход между статусами бронирования запрещен: текущий {0}, новый {1}.", nameof(Status), nameof(BookingStatus.Rejected)));
+                throw new BookingStatusException($"Данный переход между статусами бронирования запрещен: текущий {Status}, новый {BookingStatus.Rejected}.");
 
             Status = BookingStatus.Rejected;
             ProcessedAt = DateTime.UtcNow;
@@ -52,7 +52,7 @@ namespace EventApi.Domain.Bookings
         public void Cancel()
         {
             if (Status is BookingStatus.Rejected or BookingStatus.Cancelled)
-                throw new BookingStatusException(string.Format("Данный переход между статусами бронирования запрещен: текущий {0}, новый {1}.", nameof(Status), nameof(BookingStatus.Rejected)));
+                throw new BookingStatusException($"Данный переход между статусами бронирования запрещен: текущий {Status}, новый {BookingStatus.Cancelled}.");
 
             Status = BookingStatus.Cancelled;
             ProcessedAt = DateTime.UtcNow;

@@ -7,6 +7,7 @@ namespace EventApi.Application.Bookings
     {
         public required Guid Id { get; set; }
         public required Guid EventId { get; set; }
+        public required Guid UserId { get; set; }
         public required BookingStatus Status { get; set; }
         public required DateTime CreatedAt { get; set; }
         public DateTime? ProcessedAt { get; set; }
@@ -16,6 +17,7 @@ namespace EventApi.Application.Bookings
         {
             Id = booking.Id;
             EventId = booking.EventId;
+            UserId = booking.UserId;
             Status = booking.Status;
             CreatedAt = booking.CreatedAt;
             ProcessedAt = booking.ProcessedAt;

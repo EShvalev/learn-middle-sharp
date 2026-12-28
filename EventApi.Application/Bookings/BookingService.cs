@@ -53,7 +53,7 @@ namespace EventApi.Application.Bookings
 
                 var userActiveBookings = await _bookingRepository.GetActiveByUserIdAsync(userId, ct);
                 if (userActiveBookings.Count >= ActiveBookingPerUserLimit)
-                    throw new BookingLimitException($"Текущий пользователь '{userId}' достиг лимита бронирований {ActiveBookingPerUserLimit}.");
+                    throw new BookingLimitException($"Текущий пользователь '{userId}' достиг лимита активных бронирований {ActiveBookingPerUserLimit}.");
 
                 var isReserved = await _eventRepository.TryReserveSeatsAsync(eventId, 1, ct);
                 if (!isReserved)

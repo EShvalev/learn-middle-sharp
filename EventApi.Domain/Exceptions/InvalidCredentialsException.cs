@@ -1,6 +1,6 @@
 ﻿namespace EventApi.Domain.Exceptions
 {
-    public class InvalidCredentialsException : UnauthenticatedException
+    public class InvalidCredentialsException : Exception
     {
         public InvalidCredentialsException() : base("Неверный логин или пароль.") { }
         public InvalidCredentialsException(string message) : base(message) { }

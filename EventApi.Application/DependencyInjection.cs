@@ -1,5 +1,6 @@
 ﻿using EventApi.Application.Bookings;
 using EventApi.Application.Events;
+using EventApi.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EventApi.Application
@@ -11,6 +12,7 @@ namespace EventApi.Application
             // Регистрируем бизнес сервисы как Scoped
             services.AddScoped<IEventService, EventService>();
             services.AddScoped<IBookingService, BookingService>();
+            services.AddScoped<IUserService, UserService>();
 
             // Фоновый сервис регистрируем через AddHostedService как Singleton
             services.AddHostedService<BookingProcessingService>();

@@ -23,7 +23,7 @@ namespace EventApi.Infrastructure.Security
             var claims = new Dictionary<string, object>
             {
                 [JwtRegisteredClaimNames.Sub] = userId.ToString(),
-                ["role"] = userRole,
+                ["role"] = userRole.ToString(), // конвертируем в строку, иначе сериализатор JWT токенов  выдаст ошибку (не умеет сам конвертировать элементы перечислений)
                 [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
             };
 
