@@ -47,8 +47,8 @@ namespace EventApi.Tests
         {
             // Arrange
             var pageSize = 1000000; // заведомо большой размер страницы, чтобы пагинация не применялась
-            var startSince = Convert.ToDateTime("2026-10-12T00:00+03");
-            var endTill = Convert.ToDateTime("2026-10-22T23:59+03");
+            var startSince = Convert.ToDateTime("2027-10-12T00:00+03");
+            var endTill = Convert.ToDateTime("2027-10-22T23:59+03");
             var expectedTitles = new[]
             {
                 "Весь этот джаз",
@@ -73,8 +73,8 @@ namespace EventApi.Tests
             // Arrange
             var pageSize = _VeryLongPageSize; // заведомо большой размер страницы, чтобы пагинация не применялась
             var titleFilter = "джаз";
-            var startSince = Convert.ToDateTime("2026-10-12T00:00+03");
-            var endTill = Convert.ToDateTime("2026-10-22T23:59+03");
+            var startSince = Convert.ToDateTime("2027-10-12T00:00+03");
+            var endTill = Convert.ToDateTime("2027-10-22T23:59+03");
             var expectedTitles = new[]
             {
                 "Весь этот джаз",
@@ -97,8 +97,8 @@ namespace EventApi.Tests
         {
             // Arrange
             var pageSize = _VeryLongPageSize; // заведомо большой размер страницы, чтобы пагинация не применялась
-            var startSince = Convert.ToDateTime("2026-10-22T00:00+03");
-            var endTill = Convert.ToDateTime("2026-10-12T23:59+03");
+            var startSince = Convert.ToDateTime("2027-10-22T00:00+03");
+            var endTill = Convert.ToDateTime("2027-10-12T23:59+03");
             var expectedCount = 0;
 
             // Act
@@ -117,8 +117,8 @@ namespace EventApi.Tests
 
             data.Add("джаз", null, null, 1, 5, 5, 6);
             data.Add("джаз", null, null, 2, 5, 1, 6);
-            data.Add("джаз", Convert.ToDateTime("2026-10-12T19:00:00+03"), null, 1, 100, 4, 4);
-            data.Add("джаз", null, Convert.ToDateTime("2026-10-12T19:00:00+03"), 1, 100, 3, 3);
+            data.Add("джаз", Convert.ToDateTime("2027-10-12T19:00:00+03"), null, 1, 100, 4, 4);
+            data.Add("джаз", null, Convert.ToDateTime("2027-10-12T19:00:00+03"), 1, 100, 3, 3);
             data.Add(null, null, null, 1, 1, 1, 12);
 
             return data;

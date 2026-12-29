@@ -9,27 +9,38 @@ using System.Collections.Concurrent;
 namespace EventApi.Tests
 {
     //[Collection("GlobalCollection")]
-    public class BookingServiceSeatProcTests : IClassFixture<EventApiFixture>, IDisposable
+    public class BookingServiceSeatProcTests : IClassFixture<EventApiFixture>, IAsyncLifetime
     {
+        private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
-        private readonly IBookingService _bookingService;
-        private readonly IServiceScope _scope;
-        private readonly AppDbContext _dbContext;
         private readonly Guid _zeroGuid;
+        private IServiceScope _scope = null!;
+        private AppDbContext _dbContext = null!;
+        private IBookingService _bookingService = null!;
 
         public BookingServiceSeatProcTests(EventApiFixture fixture)
         {
+            _fixture = fixture;
             _serviceProvider = fixture.serviceProvider;
-            _scope = _serviceProvider.CreateScope();
-            _dbContext = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            _bookingService = _scope.ServiceProvider.GetRequiredService<IBookingService>();
 
             _zeroGuid = fixture.zeroGuid;
         }
 
-        public void Dispose()
+        public async Task InitializeAsync()
+        {
+            // Сначала сбрасываем БД в PostgreSQL и пересоздаем пользователей с новыми Guid
+            await _fixture.ResetAndSeedAsync();
+
+            // И только после этого создаем скоуп и резолвим сервисы — в них попадут актуальные Guid пользователей
+            _scope = _serviceProvider.CreateScope();
+            _dbContext = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            _bookingService = _scope.ServiceProvider.GetRequiredService<IBookingService>();
+        }
+
+        public Task DisposeAsync()
         {
             _scope.Dispose();
+            return Task.CompletedTask;
         }
 
         // Вспомогательный метод для тестов: создает тестовое событие.
@@ -38,8 +49,8 @@ namespace EventApi.Tests
             var evnt = Event.Create(
                 title: "Джазовые портреты вокалистов",
                 description: "Звезды мирового джаза",
-                startAt: DateTimeOffset.Parse("2026-10-09T19:00:00+03").UtcDateTime,
-                endAt: DateTimeOffset.Parse("2026-10-09T21:00:00+03").UtcDateTime,
+                startAt: DateTimeOffset.Parse("2027-10-09T19:00:00+03").UtcDateTime,
+                endAt: DateTimeOffset.Parse("2027-10-09T21:00:00+03").UtcDateTime,
                 totalSeats: totalSeats
             );
 

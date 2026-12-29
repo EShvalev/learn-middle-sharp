@@ -8,30 +8,40 @@ using Npgsql;
 namespace EventApi.IntegrationTests
 {
     [Collection("GlobalCollection")]
-    public class EventRepositoryTests : IDisposable
+    public class EventRepositoryTests : IAsyncLifetime
     {
         private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
-        private readonly IServiceScope _scope;
-        private readonly IEventRepository _eventRepo;
-        private readonly IUnitOfWork _unitOfWork;
         private readonly Guid _zeroGuid;
+
+        private IServiceScope _scope = null!;
+        private IEventRepository _eventRepo = null!;
+        private IUnitOfWork _unitOfWork = null!;
+
 
         public EventRepositoryTests(EventApiFixture fixture)
         {
             _fixture = fixture;
             _serviceProvider = fixture.serviceProvider;
 
-            _scope = _serviceProvider.CreateScope();
-            _eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
-            _unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-
             _zeroGuid = fixture.zeroGuid;
         }
 
-        public void Dispose()
+        public async Task InitializeAsync()
+        {
+            // Сначала сбрасываем БД в PostgreSQL и пересоздаем пользователей с новыми Guid
+            await _fixture.ResetDatabaseAsync();
+
+            // И только после этого создаем скоуп и резолвим сервисы — в них попадут актуальные Guid пользователей
+            _scope = _serviceProvider.CreateScope();
+            _eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
+            _unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        }
+
+        public Task DisposeAsync()
         {
             _scope.Dispose();
+            return Task.CompletedTask;
         }
 
         public static DateTime ToUtcDateTime(string dateTime) => EventApiFixture.ToUtcDateTime(dateTime);
@@ -68,8 +78,6 @@ namespace EventApi.IntegrationTests
         public async Task CreateEvent_IfEventIsNull_ThrowsArgumentNullException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             Event createEvent = null!;
 
             // Act & Assert
@@ -80,7 +88,6 @@ namespace EventApi.IntegrationTests
         public async Task CreateEvent_DuplicateId_ThrowsDbUpdateException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             await using var context = _fixture.CreateContext();
 
             var createEvent = Event.Create(
@@ -116,7 +123,6 @@ namespace EventApi.IntegrationTests
         public async Task UpdateEvent_SavesToDatabase_Success()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             await using var context = _fixture.CreateContext();
 
             var createEvent = Event.Create(
@@ -156,8 +162,6 @@ namespace EventApi.IntegrationTests
         public async Task UpdateEvent_IfEventIsNull_ThrowsArgumentNullException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             Event createEvent = null!;
 
             // Act & Assert
@@ -168,8 +172,6 @@ namespace EventApi.IntegrationTests
         public async Task DeleteEvent_ExistingEvent_Success()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var createEvent = Event.Create(
                 title: "Тестовое событие",
                 description: "описание...",
@@ -197,8 +199,6 @@ namespace EventApi.IntegrationTests
         public async Task DeleteEvent_IfEventIsNull_ThrowsArgumentNullException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             Event createEvent = null!;
 
             // Act & Assert
@@ -209,7 +209,6 @@ namespace EventApi.IntegrationTests
         public async Task DeleteEvent_DeletedAlready_ThrowsDbUpdateConcurrencyException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             await using var context = _fixture.CreateContext();
 
             var createEvent = Event.Create(
@@ -247,8 +246,6 @@ namespace EventApi.IntegrationTests
         public async Task ExistsEvent_ExistingEvent_Success()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var createEvent = Event.Create(
                 title: "Тестовое событие",
                 description: "описание...",
@@ -273,7 +270,6 @@ namespace EventApi.IntegrationTests
         public async Task ExistsEvent_NotExistingEvent_Failure()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
 
             // Act & Assert
             await using var verifyCtx = _fixture.CreateScopedContext();
@@ -287,7 +283,6 @@ namespace EventApi.IntegrationTests
         public async Task TryReserveSeats_EnoughSeats_DecreaseAvailableSeats()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             var initSeats = 20;
 
             var createEvent = Event.Create(
@@ -318,7 +313,6 @@ namespace EventApi.IntegrationTests
         public async Task TryReserveSeats_NotEnoughSeats_NotChangedAvailableSeats()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             var initSeats = 20;
 
             var createEvent = Event.Create(
@@ -349,7 +343,6 @@ namespace EventApi.IntegrationTests
         public async Task TryReleaseSeats_NotExceedTotalSeats_IncreaseAvailableSeats()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             var initSeats = 20;
 
             var createEvent = Event.Create(
@@ -393,7 +386,6 @@ namespace EventApi.IntegrationTests
         public async Task TryReleaseSeats_ExceedTotalSeats_NotChangedAvailableSeats()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             var initSeats = 20;
 
             var createEvent = Event.Create(

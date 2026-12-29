@@ -11,15 +11,16 @@ using System.Collections.Concurrent;
 namespace EventApi.IntegrationTests
 {
     [Collection("GlobalCollection")]
-    public class BookingConcurrencyTests : IDisposable
+    public class BookingConcurrencyTests : IAsyncLifetime
     {
         private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
-        private readonly IBookingService _bookingService;
-        private readonly IEventService _eventService;
         private readonly IHostedService _bookingProcessingService;
-        private readonly IServiceScope _scope;
         private readonly Guid _testGuid;
+
+        private IServiceScope _scope = null!;
+        private IBookingService _bookingService = null!;
+        private IEventService _eventService = null!;
 
         public BookingConcurrencyTests(EventApiFixture fixture)
         {
@@ -31,16 +32,24 @@ namespace EventApi.IntegrationTests
                 .OfType<BookingProcessingService>()
                 .First();
 
-            _scope = _serviceProvider.CreateScope();
-            _eventService = _scope.ServiceProvider.GetRequiredService<IEventService>();
-            _bookingService = _scope.ServiceProvider.GetRequiredService<IBookingService>();
-
             _testGuid = fixture.testEventGuid;
         }
 
-        public void Dispose()
+        public async Task InitializeAsync()
+        {
+            // Сначала сбрасываем БД в PostgreSQL и пересоздаем пользователей с новыми Guid
+            await _fixture.ResetDatabaseAsync();
+
+            // И только после этого создаем скоуп и резолвим сервисы — в них попадут актуальные Guid пользователей
+            _scope = _serviceProvider.CreateScope();
+            _eventService = _scope.ServiceProvider.GetRequiredService<IEventService>();
+            _bookingService = _scope.ServiceProvider.GetRequiredService<IBookingService>();
+        }
+
+        public Task DisposeAsync()
         {
             _scope.Dispose();
+            return Task.CompletedTask;
         }
 
         // Вспомогательный метод для тестов: создает тестовое событие.
@@ -49,8 +58,8 @@ namespace EventApi.IntegrationTests
             var evnt = Event.Create(
                 title: "Джазовые портреты вокалистов",
                 description: "Звезды мирового джаза",
-                startAt: DateTimeOffset.Parse("2026-10-09T19:00:00+03").UtcDateTime,
-                endAt: DateTimeOffset.Parse("2026-10-09T21:00:00+03").UtcDateTime,
+                startAt: DateTimeOffset.Parse("2027-10-09T19:00:00+03").UtcDateTime,
+                endAt: DateTimeOffset.Parse("2027-10-09T21:00:00+03").UtcDateTime,
                 totalSeats: totalSeats
             );
 
@@ -64,7 +73,6 @@ namespace EventApi.IntegrationTests
         public async Task CreateBooking_AfterProcessingByBPS_ReturnsCorrectState()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             var eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
             var unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
@@ -94,7 +102,7 @@ namespace EventApi.IntegrationTests
             }
             finally
             {
-                await _bookingProcessingService.StopAsync(cts.Token);
+                await _bookingProcessingService.StopAsync(CancellationToken.None);
             }
 
             // Assert
@@ -106,7 +114,6 @@ namespace EventApi.IntegrationTests
         public async Task CreateConcurrentBookings_ExistingEvent_ReturnsCorrectSuccessCountAndExceptionCount()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             await using var context = _fixture.CreateContext();
             var eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
             var unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -142,7 +149,6 @@ namespace EventApi.IntegrationTests
         public async Task CreateConcurrentBookings_ExistingEvent_ReturnsCorrectUniqueIdsCount()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
             await using var context = _fixture.CreateContext();
             var eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
             var unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -171,6 +177,5 @@ namespace EventApi.IntegrationTests
             Assert.Equal(count, ids.Distinct().Count());
             Assert.Equal(expectedSeats, evnt.AvailableSeats);
         }
-
     }
 }

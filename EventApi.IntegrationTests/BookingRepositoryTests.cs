@@ -10,33 +10,41 @@ using Npgsql;
 namespace EventApi.IntegrationTests
 {
     [Collection("GlobalCollection")]
-    public class BookingRepositoryTests : IDisposable
+    public class BookingRepositoryTests : IAsyncLifetime
     {
         private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
-        private readonly IServiceScope _scope;
-        private readonly IEventRepository _eventRepo;
-        private readonly IBookingRepository _bookingRepo;
-        private readonly IUnitOfWork _unitOfWork;
         private readonly Guid _zeroGuid;
-
+        
+        private IServiceScope _scope = null!;
+        private IEventRepository _eventRepo = null!;
+        private IBookingRepository _bookingRepo = null!;
+        private IUnitOfWork _unitOfWork = null!;
 
         public BookingRepositoryTests(EventApiFixture fixture)
         {
             _fixture = fixture;
             _serviceProvider = fixture.serviceProvider;
 
+            _zeroGuid = fixture.zeroGuid;
+        }
+
+        public async Task InitializeAsync()
+        {
+            // Сначала сбрасываем БД в PostgreSQL и пересоздаем пользователей с новыми Guid
+            await _fixture.ResetDatabaseAsync();
+
+            // И только после этого создаем скоуп и резолвим сервисы — в них попадут актуальные Guid пользователей
             _scope = _serviceProvider.CreateScope();
             _eventRepo = _scope.ServiceProvider.GetRequiredService<IEventRepository>();
             _bookingRepo = _scope.ServiceProvider.GetRequiredService<IBookingRepository>();
             _unitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-
-            _zeroGuid = fixture.zeroGuid;
         }
 
-        public void Dispose()
+        public Task DisposeAsync()
         {
             _scope.Dispose();
+            return Task.CompletedTask;
         }
 
         public static DateTime ToUtcDateTime(string dateTime) => EventApiFixture.ToUtcDateTime(dateTime);
@@ -59,12 +67,13 @@ namespace EventApi.IntegrationTests
             return evnt;
         }
 
+        // Вспомогательный метод: создает тестовое бронирование.
+        private Booking CreateTestBooking(Guid eventId, Guid? userId = null) => Booking.Create(eventId, userId ?? _fixture.simpleUserGuid);
+
         [Fact]
         public async Task CreateBooking_ExistingEvent_ReturnsIdAndCorrectStatus()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = Event.Create(
                 title: "Тестовое событие",
                 description: "описание...",
@@ -72,7 +81,7 @@ namespace EventApi.IntegrationTests
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
                 totalSeats: 20
             );
-            var booking = Booking.Create(evnt.Id);
+            var booking = CreateTestBooking(evnt.Id);
 
             // Act
             await _eventRepo.CreateAsync(evnt);
@@ -92,8 +101,6 @@ namespace EventApi.IntegrationTests
         public async Task CreateBooking_NotExistingEvent_ThrowsDbUpdateException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = Event.Create(
                 title: "Тестовое событие",
                 description: "описание...",
@@ -101,7 +108,7 @@ namespace EventApi.IntegrationTests
                 endAt: ToUtcDateTime("2026-12-10T15:00+3:00"),
                 totalSeats: 20
             );
-            var booking = Booking.Create(evnt.Id);
+            var booking = CreateTestBooking(evnt.Id);
 
             // Событие создано в памяти, но не в БД. Создаем на него бронирование и пытаемся сохранить в БД.
             await _bookingRepo.CreateAsync(booking);
@@ -120,8 +127,6 @@ namespace EventApi.IntegrationTests
         public async Task CreateBooking_IfBookingIsNull_ThrowsArgumentNullException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = Event.Create(
                 title: "Тестовое событие",
                 description: "описание...",
@@ -138,8 +143,6 @@ namespace EventApi.IntegrationTests
         [Fact]
         public async Task GetAllBookings_AfterCreateBookings_ReturnsCorrectCount()
         {
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
                 unitOfWork: _unitOfWork,
@@ -151,7 +154,7 @@ namespace EventApi.IntegrationTests
             );
             var count = 5;
             for (int i = 0; i < count; i++)
-                await _bookingRepo.CreateAsync(Booking.Create(evnt.Id));
+                await _bookingRepo.CreateAsync(CreateTestBooking(evnt.Id));
             await _unitOfWork.SaveChangesAsync();
 
             // Act
@@ -167,8 +170,6 @@ namespace EventApi.IntegrationTests
         [Fact]
         public async Task GetBookingsByStatus_AfterCreateBookings_ReturnsCorrectCount()
         {
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
                 unitOfWork: _unitOfWork,
@@ -181,7 +182,7 @@ namespace EventApi.IntegrationTests
             var count = 10;
             for (int i = 0; i < count; i++)
             {
-                var booking = Booking.Create(evnt.Id);
+                var booking = CreateTestBooking(evnt.Id);
                 if (i % 2 == 0)
                     booking.Confirm();
                 else
@@ -208,8 +209,6 @@ namespace EventApi.IntegrationTests
         [Fact]
         public async Task GetBookingById_AfterCreateBooking_ReturnsCorrectInfo()
         {
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
                 unitOfWork: _unitOfWork,
@@ -219,7 +218,7 @@ namespace EventApi.IntegrationTests
                 endAt: "2026-12-10T15:00+3:00",
                 totalSeats: 20
             );
-            var booking = Booking.Create(evnt.Id);
+            var booking = CreateTestBooking(evnt.Id);
             await _bookingRepo.CreateAsync(booking);
             await _unitOfWork.SaveChangesAsync();
 
@@ -251,8 +250,6 @@ namespace EventApi.IntegrationTests
         public async Task UpdateBooking_ChangeStatus_ReturnsCorrectStatusAfterUpdate()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
                 unitOfWork: _unitOfWork,
@@ -262,7 +259,7 @@ namespace EventApi.IntegrationTests
                 endAt: "2026-12-10T15:00+3:00",
                 totalSeats: 20
             );
-            var booking = Booking.Create(evnt.Id);
+            var booking = CreateTestBooking(evnt.Id);
 
             await _bookingRepo.CreateAsync(booking);
             await _unitOfWork.SaveChangesAsync();
@@ -288,8 +285,6 @@ namespace EventApi.IntegrationTests
         public async Task UpdateBooking_NotExistingBooking_ThrowsDbUpdateConcurrencyException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
                 unitOfWork: _unitOfWork,
@@ -299,7 +294,7 @@ namespace EventApi.IntegrationTests
                 endAt: "2026-12-10T15:00+3:00",
                 totalSeats: 20
             );
-            var booking = Booking.Create(evnt.Id);
+            var booking = CreateTestBooking(evnt.Id);
 
             // Бронирование создано в памяти, но не в БД. Пытаемся его обновить через репозиторий (его там нет).
 
@@ -315,8 +310,6 @@ namespace EventApi.IntegrationTests
         public async Task UpdateBooking_IfBookingIsNull_ThrowsArgumentNullException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = Event.Create(
                 title: "Тестовое событие",
                 description: "описание...",
@@ -334,8 +327,6 @@ namespace EventApi.IntegrationTests
         public async Task DeleteBooking_ExistingBooking_Success()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
                 unitOfWork: _unitOfWork,
@@ -345,7 +336,7 @@ namespace EventApi.IntegrationTests
                 endAt: "2026-12-10T15:00+3:00",
                 totalSeats: 20
             );
-            var booking = Booking.Create(evnt.Id);
+            var booking = CreateTestBooking(evnt.Id);
 
             await _bookingRepo.CreateAsync(booking);
             await _unitOfWork.SaveChangesAsync();
@@ -366,8 +357,6 @@ namespace EventApi.IntegrationTests
         public async Task DeleteBooking_NotExistingBooking_ThrowsDbUpdateConcurrencyException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
                 unitOfWork: _unitOfWork,
@@ -377,7 +366,7 @@ namespace EventApi.IntegrationTests
                 endAt: "2026-12-10T15:00+3:00",
                 totalSeats: 20
             );
-            var booking = Booking.Create(evnt.Id);
+            var booking = CreateTestBooking(evnt.Id);
 
             // Бронирование создано в памяти, но не в БД. Пытаемся его удалить через репозиторий (его там нет).
 
@@ -393,8 +382,6 @@ namespace EventApi.IntegrationTests
         public async Task DeleteBooking_IfBookingIsNull_ThrowsArgumentNullException()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = Event.Create(
                 title: "Тестовое событие",
                 description: "описание...",
@@ -412,8 +399,6 @@ namespace EventApi.IntegrationTests
         public async Task DeleteEventWithBookings_CascadeBookingsDelete_Success()
         {
             // Arrange
-            await _fixture.ResetDatabaseAsync();
-
             var evnt = await CreateTestEvent(
                 eventRepo: _eventRepo,
                 unitOfWork: _unitOfWork,
@@ -425,7 +410,7 @@ namespace EventApi.IntegrationTests
             );
             var count = 5;
             for (int i = 0; i < count; i++)
-                await _bookingRepo.CreateAsync(Booking.Create(evnt.Id));
+                await _bookingRepo.CreateAsync(CreateTestBooking(evnt.Id));
             await _unitOfWork.SaveChangesAsync();
 
             var bookingsAfterCreate = await _bookingRepo.GetAllAsync();

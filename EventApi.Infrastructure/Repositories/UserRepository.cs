@@ -20,6 +20,11 @@ namespace EventApi.Infrastructure.Repositories
                 .AsQueryable()
                 .ToListAsync(ct);
 
+        public async Task<bool> ExistsByLoginAsync(string login, CancellationToken ct = default)
+        {
+            return await _context.Users.AnyAsync(u => u.Login == login, ct);
+        }
+
         public async Task<User?> GetByLoginAsync(string login, CancellationToken ct = default)
         {
             return await _context.Users.FirstOrDefaultAsync(u => u.Login == login, ct);

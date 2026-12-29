@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
@@ -22,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\EventApi\EventApi.csproj" />
     <ProjectReference Include="..\EventApi.Application\EventApi.Application.csproj" />
     <ProjectReference Include="..\EventApi.Domain\EventApi.Domain.csproj" />
     <ProjectReference Include="..\EventApi.Infrastructure\EventApi.Infrastructure.csproj" />

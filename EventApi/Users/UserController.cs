@@ -26,7 +26,7 @@ namespace EventApi.Presentation.Users
         }
 
         [AllowAnonymous]
-        [HttpPost("/register")]
+        [HttpPost("register")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
@@ -37,14 +37,14 @@ namespace EventApi.Presentation.Users
         }
 
         [AllowAnonymous]
-        [HttpPost("/login")]
-        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [HttpPost("login")]
+        [ProducesResponseType(typeof(UserLoginResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> LoginAsync([FromBody] LoginUserDto loginReq, CancellationToken ct)
         {
             var token = await _userService.AuthenticateUserAsync(loginReq.Login!, loginReq.Password!, ct);
-            return Ok(token);
+            return Ok(new UserLoginResponse() { Token = token });
         }
     }
 }

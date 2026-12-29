@@ -51,6 +51,10 @@ namespace EventApi.Application.Users
 
         public async Task<UserViewDto> RegisterUserAsync(CreateUserDto dto, CancellationToken ct = default)
         {
+            // Проверяем, что пользователя с таким логином нет, чтобы не выбрасывать необработанный DbUpdateException из-за нарушения уникальности по полю login в БД
+            if (await _userRepository.ExistsByLoginAsync(dto.Login!, ct))
+                throw new ValidationException("Логин", $"Пользователь с логином '{dto.Login}' уже существует.");
+
             // Хешируем пароль (проверки полей DTO на не-null и мин. длину были на входе в контроллер)
             var passwordHash = _passwordHasher.Hash(dto.Password!);
             // Если роль не задана в dto, по умолчанию применяется UserRole.User

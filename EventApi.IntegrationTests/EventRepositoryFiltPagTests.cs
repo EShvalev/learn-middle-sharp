@@ -54,8 +54,8 @@ namespace EventApi.IntegrationTests
             await _fixture.ResetDatabaseAsync();
 
             var pageSize = 1000000; // заведомо большой размер страницы, чтобы пагинация не применялась
-            var startSince = ToUtcDateTime("2026-10-12T00:00+03");
-            var endTill = ToUtcDateTime("2026-10-22T23:59+03");
+            var startSince = ToUtcDateTime("2027-10-12T00:00+03");
+            var endTill = ToUtcDateTime("2027-10-22T23:59+03");
             var expectedTitles = new[]
             {
                 "Весь этот джаз",
@@ -80,8 +80,8 @@ namespace EventApi.IntegrationTests
 
             var pageSize = _VeryLongPageSize; // заведомо большой размер страницы, чтобы пагинация не применялась
             var titleFilter = "джаз";
-            var startSince = ToUtcDateTime("2026-10-12T00:00+03");
-            var endTill = ToUtcDateTime("2026-10-22T23:59+03");
+            var startSince = ToUtcDateTime("2027-10-12T00:00+03");
+            var endTill = ToUtcDateTime("2027-10-22T23:59+03");
             var expectedTitles = new[]
             {
                 "Весь этот джаз",
@@ -104,8 +104,8 @@ namespace EventApi.IntegrationTests
             await _fixture.ResetDatabaseAsync();
 
             var pageSize = _VeryLongPageSize; // заведомо большой размер страницы, чтобы пагинация не применялась
-            var startSince = ToUtcDateTime("2026-10-22T00:00+03");
-            var endTill = ToUtcDateTime("2026-10-12T23:59+03");
+            var startSince = ToUtcDateTime("2027-10-22T00:00+03");
+            var endTill = ToUtcDateTime("2027-10-12T23:59+03");
             var expectedCount = 0;
 
             // Act
@@ -124,8 +124,8 @@ namespace EventApi.IntegrationTests
 
             data.Add("джаз", null, null, 1, 5, 5, 6);
             data.Add("джаз", null, null, 2, 5, 1, 6);
-            data.Add("джаз", ToUtcDateTime("2026-10-12T19:00:00+03"), null, 1, 100, 4, 4);
-            data.Add("джаз", null, ToUtcDateTime("2026-10-12T19:00:00+03"), 1, 100, 3, 3);
+            data.Add("джаз", ToUtcDateTime("2027-10-12T19:00:00+03"), null, 1, 100, 4, 4);
+            data.Add("джаз", null, ToUtcDateTime("2027-10-12T19:00:00+03"), 1, 100, 3, 3);
             data.Add(null, null, null, 1, 1, 1, 12);
 
             return data;

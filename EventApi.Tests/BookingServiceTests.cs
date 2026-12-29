@@ -1,29 +1,37 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using EventApi.Application.Bookings;
+﻿using EventApi.Application.Bookings;
 using EventApi.Application.Events;
 using EventApi.Domain.Bookings;
+using EventApi.Domain.Events;
 using EventApi.Domain.Exceptions;
 using EventApi.Infrastructure.Persistence;
+using EventApi.IntegrationTests;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using System.Collections.Concurrent;
 
 namespace EventApi.Tests
 {
     //[Collection("GlobalCollection")]
-    public class BookingServiceTests : IClassFixture<EventApiFixture>, IDisposable
+    public class BookingServiceTests : IClassFixture<EventApiFixture>, IAsyncLifetime
     {
+        private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
-        private readonly IBookingService _bookingService;
-        private readonly IEventService _eventService;
         private readonly IHostedService _bookingProcessingService;
-        private readonly IServiceScope _scope;
-        private readonly AppDbContext _dbContext;
         private readonly Guid _zeroGuid;
-        private readonly Guid _testGuid;
-        private readonly Guid _testGuidToDelete;
+
+        private IBookingService _bookingService = null!;
+        private IEventService _eventService = null!;
+        private IServiceScope _scope = null!;
+        private AppDbContext _dbContext = null!;
+        private Guid _testGuid;
+        private Guid _testGuidToDelete;
+        private Guid _adminUserGuid;
+        private Guid _simpleUserGuid;
 
         public BookingServiceTests(EventApiFixture fixture)
         {
+            _fixture = fixture;
             _serviceProvider = fixture.serviceProvider;
 
             _bookingProcessingService = _serviceProvider//.GetRequiredService<BookingProcessingService>();
@@ -31,20 +39,52 @@ namespace EventApi.Tests
                 .OfType<BookingProcessingService>()
                 .First();
 
+            _zeroGuid = fixture.zeroGuid;
+        }
+
+        public async Task InitializeAsync()
+        {
+            // Сначала сбрасываем БД в PostgreSQL и пересоздаем пользователей с новыми Guid
+            await _fixture.ResetAndSeedAsync();
+
+            // Нужно заново получить Guid для тестовых событий и пользователей, т.к. они были пересозданы при вызове ResetAndSeedAsync выше
+            _testGuid = _fixture.testEventGuid;
+            _testGuidToDelete = _fixture.testEventGuidToDelete;
+            _adminUserGuid = _fixture.adminUserGuid;
+            _simpleUserGuid = _fixture.simpleUserGuid;
+
+            // И только после этого создаем скоуп и резолвим сервисы — в них попадут актуальные Guid пользователей
             _scope = _serviceProvider.CreateScope();
             _dbContext = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
             _eventService = _scope.ServiceProvider.GetRequiredService<IEventService>();
             _bookingService = _scope.ServiceProvider.GetRequiredService<IBookingService>();
-
-            _zeroGuid = fixture.zeroGuid;
-            _testGuid = fixture.testEventGuid;
-            _testGuidToDelete = fixture.testEventGuidToDelete;
         }
 
-        public void Dispose()
+        public Task DisposeAsync()
         {
             _scope.Dispose();
+            return Task.CompletedTask;
         }
+
+        // Вспомогательный метод для тестов: создает тестовое событие.
+        private async Task<Event> CreateTestEvent(string title, DateTime startAt, int totalSeats)
+        {
+            var evnt = Event.Create(
+                title: title,
+                description: null,
+                startAt: new DateTimeOffset(startAt, TimeZoneInfo.Local.GetUtcOffset(startAt)).UtcDateTime,
+                endAt: new DateTimeOffset(startAt.AddHours(2), TimeZoneInfo.Local.GetUtcOffset(startAt)).UtcDateTime,
+                totalSeats: totalSeats
+            );
+
+            await _dbContext.Events.AddAsync(evnt);
+            await _dbContext.SaveChangesAsync();
+
+            return evnt;
+        }
+
+        // Вспомогательный метод: создает тестовое бронирование.
+        private Booking CreateTestBooking(Guid eventId, Guid? userId = null) => Booking.Create(eventId, userId ?? _fixture.simpleUserGuid);
 
         [Fact]
         public async Task CreateBooking_ExistingEvent_ReturnsId()
@@ -185,11 +225,160 @@ namespace EventApi.Tests
         }
 
         [Fact]
+        public async Task CreateBooking_PastDateEvent_ThrowsBookingPastEventException()
+        {
+            // Arrange
+            var pastDate = DateTime.Now.AddDays(-2);
+            var evnt = await CreateTestEvent(title: "Событие в прошлом", startAt: pastDate, totalSeats: 1);
+
+            // Act & Assert
+            var exception = await Assert.ThrowsAsync<BookingPastEventException>(() => _bookingService.CreateBookingAsync(evnt.Id));
+
+            // Assert
+            Assert.Equal(typeof(BookingPastEventException), exception.GetType());
+        }
+
+        [Fact]
+        public async Task CreateBooking_FutureDateEvent_ReturnsCorrectState()
+        {
+            // Arrange
+            var futureDate = DateTime.Now.AddDays(2);
+            var evnt = await CreateTestEvent(title: "Событие в будущем", startAt: futureDate, totalSeats: 1);
+
+            // Act
+            var booking = await _bookingService.CreateBookingAsync(evnt.Id);
+
+            // Assert
+            Assert.Equal(BookingStatus.Pending, booking.Status);
+        }
+
+        [Fact]
+        public async Task CreateBooking_ExceedsLimit_ThrowsBookingLimitException()
+        {
+            // Arrange
+            var futureDate = DateTime.Now.AddDays(2);
+            var evnt = await CreateTestEvent(title: "Событие в будущем", startAt: futureDate, totalSeats: 30);
+            var bookingPerUserLimit = 10;
+            var creatingTryCount = bookingPerUserLimit + 1;
+
+            // Act & Assert
+            var exception = await Assert.ThrowsAsync<BookingLimitException>(async () =>
+            {
+                for (int i = 0; i < creatingTryCount; i++)
+                await _bookingService.CreateBookingAsync(evnt.Id);
+            });
+
+            // Assert
+            Assert.Equal(typeof(BookingLimitException), exception.GetType());
+        }
+
+        [Fact]
+        public async Task CreateBooking_NoExceedsLimitWhenDifferentUsers_ReturnsCorrectCount()
+        {
+            // Arrange
+            var futureDate = DateTime.Now.AddDays(2);
+            var evnt = await CreateTestEvent(title: "Событие в будущем", startAt: futureDate, totalSeats: 30);
+            var bookingPerUserLimit = 10;
+            var creatingTryCount = 2 * bookingPerUserLimit;
+            var expectedAvailSeats = evnt.TotalSeats - creatingTryCount;
+
+            var currentUser = _scope.ServiceProvider.GetRequiredService<TestCurrentUser>();
+
+            // Act & Assert
+            var ids = new ConcurrentBag<Guid>();
+            for (int i = 0; i < creatingTryCount; i++)
+            {
+                if (i % 2 == 0)
+                    currentUser.SetUser(_adminUserGuid, isAdmin: true); 
+                else
+                    currentUser.SetUser(_simpleUserGuid, isAdmin: false);
+                var booking = await _bookingService.CreateBookingAsync(evnt.Id);
+                ids.Add(booking.Id);
+            }
+
+            // Обновим реальное состояние события из БД
+            await _dbContext.Entry(evnt).ReloadAsync();
+
+            // Assert
+            Assert.Equal(creatingTryCount, ids.Distinct().Count());
+            Assert.Equal(expectedAvailSeats, evnt.AvailableSeats);
+        }
+
+        [Fact]
+        public async Task CancelBooking_AdminUserCanCancelAnyBookings_Success()
+        {
+            // Arrange
+            var futureDate = DateTime.Now.AddDays(2);
+            var evnt = await CreateTestEvent(title: "Событие в будущем", startAt: futureDate, totalSeats: 5);
+
+            // Обычный user создает бронь
+            var currentUser = _scope.ServiceProvider.GetRequiredService<TestCurrentUser>();
+            currentUser.SetUser(_simpleUserGuid, isAdmin: false);
+            var booking = await _bookingService.CreateBookingAsync(evnt.Id);
+
+            // Переключаем контект на админа, он создает свою бронь
+            currentUser.SetUser(_simpleUserGuid, isAdmin: false);
+            var ownBooking = await _bookingService.CreateBookingAsync(evnt.Id);
+
+            // Act
+            // Не меняем контекст, текущий пользователь Админ
+            await _bookingService.CancelBookingAsync(ownBooking.Id); // отменяет свою бронь
+            await _bookingService.CancelBookingAsync(booking.Id); // отменяет чужую бронь
+
+            // Assert
+            Assert.Equal(evnt.AvailableSeats, evnt.TotalSeats); // сколько было свободных мест при создании события, столько и осталось после отмены броней
+        }
+
+        [Fact]
+        public async Task CancelBooking_SimpleUserCanCancelOwnBookings_Success()
+        {
+            // Arrange
+            var futureDate = DateTime.Now.AddDays(2);
+            var evnt = await CreateTestEvent(title: "Событие в будущем", startAt: futureDate, totalSeats: 5);
+
+            // Обычный user создает бронь
+            var currentUser = _scope.ServiceProvider.GetRequiredService<TestCurrentUser>();
+            currentUser.SetUser(_simpleUserGuid, isAdmin: false);
+            var booking = await _bookingService.CreateBookingAsync(evnt.Id);
+
+            // Act
+            await _bookingService.CancelBookingAsync(booking.Id); // отменяет свою бронь
+
+            // Assert
+            Assert.Equal(evnt.AvailableSeats, evnt.TotalSeats); // сколько было свободных мест при создании события, столько и осталось после отмены брони
+        }
+
+        [Fact]
+        public async Task CancelBooking_SimpleUserCannotCancelOthersBooking_ThrowsPermissionDeniedException()
+        {
+            // Arrange
+            var futureDate = DateTime.Now.AddDays(2);
+            var evnt = await CreateTestEvent(title: "Событие в будущем", startAt: futureDate, totalSeats: 5);
+
+            // Админ создает бронь
+            var currentUser = _scope.ServiceProvider.GetRequiredService<TestCurrentUser>();
+            currentUser.SetUser(_adminUserGuid, isAdmin: true);
+            var booking = await _bookingService.CreateBookingAsync(evnt.Id);
+
+            // Act & Assert
+            var exception = await Assert.ThrowsAsync<PermissionDeniedException>(async () =>
+            {
+                // Переключаем контекст на обычного пользвателя
+                currentUser.SetUser(_simpleUserGuid, isAdmin: false);
+                // Пытается отменить чужую бронь, должно вылетель исключение 
+                await _bookingService.CancelBookingAsync(booking.Id);
+            });
+
+            // Assert
+            Assert.Equal(typeof(PermissionDeniedException), exception.GetType());
+        }
+
+        [Fact]
         public async Task BookingStore_AddBooking_GetBooking()
         {
             // Arrange
             var eventId = _testGuid;
-            var expected = Booking.Create(_testGuid);
+            var expected = CreateTestBooking(_testGuid);
 
             // Act
             await _dbContext.Bookings.AddAsync(expected);
@@ -207,7 +396,7 @@ namespace EventApi.Tests
             var eventId = _testGuid;
 
             // Act
-            var booking = Booking.Create(_testGuid);
+            var booking = CreateTestBooking(_testGuid);
 
             // Assert
             Assert.Equal(BookingStatus.Pending, booking.Status);
@@ -221,7 +410,7 @@ namespace EventApi.Tests
             var eventId = _testGuid;
 
             // Act
-            var booking = Booking.Create(_testGuid);
+            var booking = CreateTestBooking(_testGuid);
             booking.Confirm();
 
             // Assert

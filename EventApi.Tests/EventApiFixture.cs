@@ -1,7 +1,10 @@
 ﻿using EventApi.Application;
+using EventApi.Application.Common;
 using EventApi.Application.Events;
+using EventApi.Application.Users;
 using EventApi.Infrastructure;
 using EventApi.Infrastructure.Persistence;
+using EventApi.IntegrationTests;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -17,34 +20,40 @@ namespace EventApi.Tests
     //[CollectionDefinition("GlobalCollection")]
     //public class GlobalCollection : ICollectionFixture<EventApiFixture> { }
 
-    public class EventApiFixture : IDisposable
+    public class EventApiFixture : IAsyncLifetime
     {
-        private readonly string connectionString;
-        private readonly SqliteConnection keepAliveConnection;
-        private readonly DbContextOptions<AppDbContext> options;
-        public ServiceProvider serviceProvider { get; set; }
+        private string connectionString = null!;
+        private SqliteConnection keepAliveConnection = null!;
+        private DbContextOptions<AppDbContext> options = null!;
+        public ServiceProvider serviceProvider { get; set; } = null!;
 
         public Guid zeroGuid = Guid.Parse("00000000-0000-0000-0000-000000000000");
         public Guid testEventGuid { get; set; }
         public Guid testEventGuidToDelete { get; set; }
-
+        public Guid adminUserGuid { get; set; }
+        public Guid simpleUserGuid { get; set; }
 
         private readonly List<CreateEventDto> _initStore = [
-            new CreateEventDto() { Title = "Джем-сэшн", Description = "Константин Хазанович", StartAt = Convert.ToDateTime("2026-10-06T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-06T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Романтический джаз", Description = "Эльвира Трафова", StartAt = Convert.ToDateTime("2026-10-07T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-07T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Петербургские мотивы", Description = "Ильдар Казаханов и его бэнд", StartAt = Convert.ToDateTime("2026-10-08T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-08T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Джазовые портреты вокалистов", Description = "Звезды мирового джаза", StartAt = Convert.ToDateTime("2026-10-09T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-09T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Сказки Чижика", Description = "Цикл джазовых сказок для самых маленьких", StartAt = Convert.ToDateTime("2026-10-10T12:00:00+03"), EndAt = Convert.ToDateTime("2026-10-10T14:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Вечер памяти Станислава Говорухина", Description = "", StartAt = Convert.ToDateTime("2026-10-11T18:00:00+03"), EndAt = Convert.ToDateTime("2026-10-11T20:30:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Весь этот джаз", Description = "Денис Кузьмин и ансамбль", StartAt = Convert.ToDateTime("2026-10-12T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-12T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Джем-сэшн", Description = "Константин Хазанович", StartAt = Convert.ToDateTime("2026-10-20T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-20T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Лэтин джаз", Description = "Концерт программы", StartAt = Convert.ToDateTime("2026-10-22T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-22T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Традиционный джаз и свинг", Description = "", StartAt = Convert.ToDateTime("2026-10-24T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-24T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Губная гармоника в джазе", Description = "", StartAt = Convert.ToDateTime("2026-10-27T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-27T21:00:00+03"), TotalSeats = 20},
-            new CreateEventDto() { Title = "Трибьют Фрэнку Синатре", Description = "", StartAt = Convert.ToDateTime("2026-10-30T19:00:00+03"), EndAt = Convert.ToDateTime("2026-10-30T21:00:00+03"), TotalSeats = 20}
+            new CreateEventDto() { Title = "Джем-сэшн", Description = "Константин Хазанович", StartAt = Convert.ToDateTime("2027-10-06T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-06T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Романтический джаз", Description = "Эльвира Трафова", StartAt = Convert.ToDateTime("2027-10-07T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-07T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Петербургские мотивы", Description = "Ильдар Казаханов и его бэнд", StartAt = Convert.ToDateTime("2027-10-08T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-08T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Джазовые портреты вокалистов", Description = "Звезды мирового джаза", StartAt = Convert.ToDateTime("2027-10-09T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-09T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Сказки Чижика", Description = "Цикл джазовых сказок для самых маленьких", StartAt = Convert.ToDateTime("2027-10-10T12:00:00+03"), EndAt = Convert.ToDateTime("2027-10-10T14:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Вечер памяти Станислава Говорухина", Description = "", StartAt = Convert.ToDateTime("2027-10-11T18:00:00+03"), EndAt = Convert.ToDateTime("2027-10-11T20:30:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Весь этот джаз", Description = "Денис Кузьмин и ансамбль", StartAt = Convert.ToDateTime("2027-10-12T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-12T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Джем-сэшн", Description = "Константин Хазанович", StartAt = Convert.ToDateTime("2027-10-20T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-20T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Лэтин джаз", Description = "Концерт программы", StartAt = Convert.ToDateTime("2027-10-22T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-22T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Традиционный джаз и свинг", Description = "", StartAt = Convert.ToDateTime("2027-10-24T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-24T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Губная гармоника в джазе", Description = "", StartAt = Convert.ToDateTime("2027-10-27T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-27T21:00:00+03"), TotalSeats = 20},
+            new CreateEventDto() { Title = "Трибьют Фрэнку Синатре", Description = "", StartAt = Convert.ToDateTime("2027-10-30T19:00:00+03"), EndAt = Convert.ToDateTime("2027-10-30T21:00:00+03"), TotalSeats = 20}
             ];
 
         public EventApiFixture()
+        {
+            Console.WriteLine("EventApiFixture() constructor called.");
+        }
+
+        public async Task InitializeAsync()
         {
             // Регистрируем коллекцию сервисов
             var services = new ServiceCollection();
@@ -77,6 +86,16 @@ namespace EventApi.Tests
             services.AddApplication();
             services.AddInfrastructure(configuration, environment);
 
+            // Presentation подключаем без лишних зависимостей
+            // Регистрируем сервисы для запроса данных текущего пользователя
+            services.AddScoped<TestCurrentUser>(sp =>
+            {
+                var user = new TestCurrentUser();
+                user.SetUser(simpleUserGuid, isAdmin: false);
+                return user;
+            });
+            services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<TestCurrentUser>());
+
             // Удаляем регистрацию PostgreSQL DbContext и его настроек
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<AppDbContext>();
@@ -95,7 +114,7 @@ namespace EventApi.Tests
 
             // Это постоянно открытое подключение нужно, чтобы БД SQLite оставлась в памяти, а не удалялась после первого обращения
             keepAliveConnection = new SqliteConnection(connectionString);
-            keepAliveConnection.Open();
+            await keepAliveConnection.OpenAsync();
 
             // Инициализируем options для последующего вызова CreateContext (см. ниже)
             options = new DbContextOptionsBuilder<AppDbContext>()
@@ -120,42 +139,75 @@ namespace EventApi.Tests
             serviceProvider = services.BuildServiceProvider();
 
             // Инициализируем схему БД и заполняем тестовую коллекцию событий
-            ResetAndSeed();
+            await ResetAndSeedAsync();
 
-            Console.WriteLine("EventApiFixture() constructor called.");
+            Console.WriteLine("EventApiFixture.InitializeAsync() completed.");
         }
 
-        public void Dispose()
+        public async Task DisposeAsync()
         {
-            serviceProvider.Dispose();
-            keepAliveConnection.Dispose();
+            await serviceProvider.DisposeAsync();
+            await keepAliveConnection.DisposeAsync();
         }
 
         public AppDbContext CreateContext() => new(options);
 
-        public void ResetAndSeed()
+        public async Task ResetAndSeedAsync()
         {
+            // Явно закрываем старое соединение, т.к. EnsureDeletedAsync() не удаляет in-memory БД SQLite с режимом Cache=Shared, пока открыто хотя бы одно соединение 
+            if (keepAliveConnection != null)
+            {
+                await keepAliveConnection.CloseAsync();
+                await keepAliveConnection.DisposeAsync();
+            }
+
+            // Открываем заново, создается пустая in-memory БД
+            keepAliveConnection = new SqliteConnection(connectionString);
+            await keepAliveConnection.OpenAsync();
+         
+            // Реинициализирум БД
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-            context.Database.EnsureDeleted();
-            context.Database.EnsureCreated();
+            await context.Database.EnsureDeletedAsync();
+            await context.Database.EnsureCreatedAsync();
+            //await context.Database.MigrateAsync();
+
+            // Запрашиваем UserService для создания тестовых пользователей
+            var userService = scope.ServiceProvider.GetRequiredService<IUserService>();
+            var currentUser = scope.ServiceProvider.GetRequiredService<TestCurrentUser>();
+            await InitUsersAsync(userService, currentUser);
 
             // Запрашиваем EventService
             var eventService = scope.ServiceProvider.GetRequiredService<IEventService>();
             // Заполняем тестовую коллекцию событий (используется в тестах пагинации и фильтрации событий + отдельные события в ряде других тестов)
-            InitEvents(eventService);
+            await InitEventsAsync(eventService);
+        }
+
+        private async Task InitUsersAsync(IUserService userService, TestCurrentUser currentUser)
+        {
+            var adminUser = await userService.RegisterUserAsync(new CreateUserDto { Login = "SuperUser", Password = "passw0rd", Role = "Admin" }, CancellationToken.None);
+            var simpleUser = await userService.RegisterUserAsync(new CreateUserDto { Login = "SimpleUser", Password = "pa$sword", Role = "User" }, CancellationToken.None);
+
+            // Сохраняем Id тестовых пользователей
+            adminUserGuid = adminUser.Id;
+            simpleUserGuid = simpleUser.Id;
+
+            // Настраиваем на реального созданного пользователя в роли User
+            currentUser.SetUser(simpleUserGuid, false);
+
+            Console.WriteLine("EventApiFixture.InitUsersAsync() called.");
+        }
+
+        private async Task InitEventsAsync(IEventService eventService)
+        {
+            foreach (var evnt in _initStore)
+                await eventService.CreateEventAsync(evnt, CancellationToken.None);
 
             // Сохраняем Id выбранных события для тестов, когда событие должно быть для штатного выполнения (testEventGuid),
             // и для тестов на удаление события или связанные действия если событие удалено (testEventGuidToDelete).
             testEventGuid = GetEventIdByTitle(eventService, "Романтический джаз");
             testEventGuidToDelete = GetEventIdByTitle(eventService, "Джем-сэшн");
-        }
-
-        private void InitEvents(IEventService eventService)
-        {
-            foreach (var evnt in _initStore)
-                eventService.CreateEventAsync(evnt, CancellationToken.None);
 
             Console.WriteLine("EventApiFixture.InitEvents() called.");
         }
