@@ -1,5 +1,6 @@
 ﻿using EventApi.Domain.Users;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 
 namespace EventApi.Application.Users
 {
@@ -9,6 +10,10 @@ namespace EventApi.Application.Users
         public required string Login { get; set; }
         public required string PasswordHash { get; set; }
         public required UserRole Role { get; set; }
+
+        // Для тестов (System.Text.Json будет использовать этот конструктор)
+        [JsonConstructor]
+        public UserDto() { }
 
         [SetsRequiredMembers]
         public UserDto(User user)

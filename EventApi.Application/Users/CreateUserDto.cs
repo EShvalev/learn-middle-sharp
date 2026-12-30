@@ -9,7 +9,7 @@ namespace EventApi.Application.Users
         [MinLength(5, ErrorMessage = "Длина логина не должна быть меньше 5.")]
         public string? Login { get; set; }
         [Required(ErrorMessage = "Пароль пользователя обязателен.")]
-        [MinLength(5, ErrorMessage = "Длина пароля не должна быть меньше 8.")]
+        [MinLength(8, ErrorMessage = "Длина пароля не должна быть меньше 8.")]
         public string? Password { get; set; }
         // Опциональное поле
         //[EnumDataType(typeof(UserRole), ErrorMessage = "Некорректная роль пользователя.")]

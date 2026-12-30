@@ -15,7 +15,7 @@ namespace EventApi.IntegrationTests
         private readonly EventApiFixture _fixture;
         private readonly IServiceProvider _serviceProvider;
         private readonly Guid _zeroGuid;
-        
+
         private IServiceScope _scope = null!;
         private IEventRepository _eventRepo = null!;
         private IBookingRepository _bookingRepo = null!;

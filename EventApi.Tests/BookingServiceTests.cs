@@ -258,14 +258,14 @@ namespace EventApi.Tests
             // Arrange
             var futureDate = DateTime.Now.AddDays(2);
             var evnt = await CreateTestEvent(title: "Событие в будущем", startAt: futureDate, totalSeats: 30);
-            var bookingPerUserLimit = 10;
-            var creatingTryCount = bookingPerUserLimit + 1;
+            var limit = Booking.MaxActiveBookingsPerUser;
+            var creatingTryCount = limit + 1;
 
             // Act & Assert
             var exception = await Assert.ThrowsAsync<BookingLimitException>(async () =>
             {
                 for (int i = 0; i < creatingTryCount; i++)
-                await _bookingService.CreateBookingAsync(evnt.Id);
+                    await _bookingService.CreateBookingAsync(evnt.Id);
             });
 
             // Assert
@@ -278,8 +278,8 @@ namespace EventApi.Tests
             // Arrange
             var futureDate = DateTime.Now.AddDays(2);
             var evnt = await CreateTestEvent(title: "Событие в будущем", startAt: futureDate, totalSeats: 30);
-            var bookingPerUserLimit = 10;
-            var creatingTryCount = 2 * bookingPerUserLimit;
+            var limit = Booking.MaxActiveBookingsPerUser;
+            var creatingTryCount = 2 * limit;
             var expectedAvailSeats = evnt.TotalSeats - creatingTryCount;
 
             var currentUser = _scope.ServiceProvider.GetRequiredService<TestCurrentUser>();
@@ -289,7 +289,7 @@ namespace EventApi.Tests
             for (int i = 0; i < creatingTryCount; i++)
             {
                 if (i % 2 == 0)
-                    currentUser.SetUser(_adminUserGuid, isAdmin: true); 
+                    currentUser.SetUser(_adminUserGuid, isAdmin: true);
                 else
                     currentUser.SetUser(_simpleUserGuid, isAdmin: false);
                 var booking = await _bookingService.CreateBookingAsync(evnt.Id);

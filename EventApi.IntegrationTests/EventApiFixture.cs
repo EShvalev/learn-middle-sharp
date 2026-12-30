@@ -30,7 +30,7 @@ namespace EventApi.IntegrationTests
         // Для тестирования контроллеров
         private WebApplicationFactory<EventApi.Presentation.Program> _factory = null!;
         public HttpClient HttpClient { get; private set; } = null!;
-        
+
         public ServiceProvider serviceProvider { get; set; } = null!;
 
         public Guid zeroGuid = Guid.Parse("00000000-0000-0000-0000-000000000000");

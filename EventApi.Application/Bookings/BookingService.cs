@@ -14,8 +14,6 @@ namespace EventApi.Application.Bookings
         private readonly ICurrentUser _currentUser;
         private readonly ILogger<BookingService> _logger;
 
-        private const int ActiveBookingPerUserLimit = 10;
-
         public BookingService(
             IEventRepository eventRepository,
             IBookingRepository bookingRepository,
@@ -52,8 +50,8 @@ namespace EventApi.Application.Bookings
                     throw new BookingPastEventException($"Нельзя забронировать место на прошедшее событие.");
 
                 var userActiveBookings = await _bookingRepository.GetActiveByUserIdAsync(userId, ct);
-                if (userActiveBookings.Count >= ActiveBookingPerUserLimit)
-                    throw new BookingLimitException($"Текущий пользователь '{userId}' достиг лимита активных бронирований {ActiveBookingPerUserLimit}.");
+                if (userActiveBookings.Count >= Booking.MaxActiveBookingsPerUser)
+                    throw new BookingLimitException($"Текущий пользователь '{userId}' достиг лимита активных бронирований {Booking.MaxActiveBookingsPerUser}.");
 
                 var isReserved = await _eventRepository.TryReserveSeatsAsync(eventId, 1, ct);
                 if (!isReserved)

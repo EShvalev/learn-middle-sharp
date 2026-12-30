@@ -164,7 +164,7 @@ namespace EventApi.Tests
             // Открываем заново, создается пустая in-memory БД
             keepAliveConnection = new SqliteConnection(connectionString);
             await keepAliveConnection.OpenAsync();
-         
+
             // Реинициализирум БД
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();

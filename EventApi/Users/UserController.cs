@@ -18,6 +18,7 @@ namespace EventApi.Presentation.Users
 
         [HttpGet()]
         [ProducesResponseType(typeof(List<UserViewDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetAll(CancellationToken ct)
         {

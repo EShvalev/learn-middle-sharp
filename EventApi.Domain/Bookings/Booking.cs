@@ -15,6 +15,8 @@ namespace EventApi.Domain.Bookings
         public Event Event { get; private set; } = null!;
         public User User { get; private set; } = null!;
 
+        public const int MaxActiveBookingsPerUser = 10;
+
         private Booking() { }
 
         // Фабричный метод создания/инициализации

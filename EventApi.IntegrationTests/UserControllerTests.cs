@@ -46,7 +46,7 @@ namespace EventApi.IntegrationTests
             loginResponse.EnsureSuccessStatusCode();
 
             var authResult = await loginResponse.Content.ReadFromJsonAsync<UserLoginResponse>();
-            
+
             // Assert 
             Assert.NotNull(authResult?.Token);
 

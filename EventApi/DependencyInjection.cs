@@ -18,7 +18,7 @@ namespace EventApi.Presentation
         {
             services.AddControllers();
             services.ConfigureOptions<ConfigureApiBehaviorOptions>();
-            
+
             // Настраиваем OpenApi для поддержки схемы аутентификации Bearer + выборочно закрываем "замком" доступ тольолк к методам, требующим авторизацию
             services.AddOpenApi(options =>
             {

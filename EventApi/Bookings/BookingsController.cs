@@ -42,6 +42,7 @@ namespace EventApi.Presentation.Bookings
         // Здесь id события, а не бронирования.
         [HttpPost("~/api/Events/{id}/book")]
         [ProducesResponseType(typeof(BookingCreateResponse), StatusCodes.Status202Accepted)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
